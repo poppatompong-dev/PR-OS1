@@ -5,7 +5,7 @@
 // enforced so claimRun sees 23505 on a repeat.
 
 type Row = Record<string, any>;
-const UNIQUE: Record<string, string> = { notification_runs: "run_key", line_chat_state: "line_user_id" };
+const UNIQUE: Record<string, string> = { notification_runs: "run_key", line_chat_state: "line_user_id", settings: "key" };
 
 const get = (r: Row, path: string) => path.split(".").reduce((v: any, k) => (v == null ? v : Array.isArray(v) ? v[0]?.[k] : v[k]), r);
 

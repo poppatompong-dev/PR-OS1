@@ -4,6 +4,7 @@
 // function here does its own "is this really that person" check instead of
 // relying on RLS.
 
+import { keepWanting } from "@/lib/notifications/prefs";
 import { pointsFromMetadata, type MapPoint } from "@/lib/maps";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
@@ -125,7 +126,8 @@ export async function getAdminRecipientIds(admin: SupabaseClient): Promise<strin
  */
 export const WORK_ONLY_ADMIN_IDS = new Set(["00000000-0000-0000-0000-000000000502"]);
 export async function getFunRecipientIds(admin: SupabaseClient): Promise<string[]> {
-  return (await getAdminRecipientIds(admin)).filter((id) => !WORK_ONLY_ADMIN_IDS.has(id));
+  // Each admin can switch these off in Telegram ("ตั้งค่าแจ้งเตือน", 9 Dec 2026); พี่เอิร์ธ starts off.
+  return keepWanting(admin, (await getAdminRecipientIds(admin)).filter((id) => !WORK_ONLY_ADMIN_IDS.has(id)), "fun");
 }
 
 export async function getPeopleByIds(admin: SupabaseClient, ids: string[]): Promise<LinePerson[]> {

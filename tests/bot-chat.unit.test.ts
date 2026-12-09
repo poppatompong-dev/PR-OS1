@@ -308,7 +308,7 @@ test("a non-owner admin's question reaches the other admins (12 Nov 2026)", asyn
 
 test("คู่มือ: admins get the head guide, others don't", async () => {
   const db = seedQ();
-  assert.match(textTo(await say(db, 502, "คู่มือ"), 502), /คู่มือสั้น ๆ สำหรับ[\s\S]*รายงาน 17\.00[\s\S]*ตอบกลับ \(Reply\)/);
+  assert.match(textTo(await say(db, 502, "คู่มือ"), 502), /คู่มือสั้น ๆ สำหรับ[\s\S]*รายงาน 16\.00[\s\S]*ตอบกลับ \(Reply\)/);
   assert.doesNotMatch(textTo(await say(db, 506, "คู่มือ"), 506), /คู่มือสั้น ๆ สำหรับ/);
 });
 
@@ -368,4 +368,39 @@ test("hold hours: a question waits for the helper; unanswered → on to the admi
     assert.equal((await escalateQuestion(db as any, q.new_values.code)).ok, false);
     assert.equal((await loadTeamQuestions(db as any))[0].held, false);
   } finally { f.restore(); }
+});
+
+// ---- ตั้งค่าแจ้งเตือน (9 Dec 2026) -------------------------------------------------
+const tap = async (db: any, chatId: number, data: string) => {
+  const { handleTelegramUpdate } = await import("@/lib/telegram/webhook");
+  const f = captureFetch();
+  try {
+    await handleTelegramUpdate({ admin: db }, { update_id: uid++, callback_query: { id: `cq${uid}`, from: { id: chatId }, data, message: { message_id: 77, chat: { id: chatId, type: "private" } } } } as any);
+    return f.calls;
+  } finally { f.restore(); }
+};
+
+test("ตั้งค่าแจ้งเตือน: แอดมินเห็น 5 สวิตช์ กดปิดเรื่องบันเทิงแล้วไม่ได้คำขอลุคอีก", async () => {
+  const db = seed();
+  const out = await say(db, 999, "ตั้งค่าแจ้งเตือน");
+  assert.match(textTo(out, 999), /ตั้งค่าแจ้งเตือน[\s\S]*✅ 🎨 คำขอลุค/);
+  const calls = await tap(db, 999, "np|fun|0");
+  const edited = calls.find((c) => c.url.endsWith("/editMessageText"));
+  assert.match(String(edited?.body.text), /🔕 🎨 คำขอลุค/);
+  assert.deepEqual(db.tables.settings.find((r: any) => r.key === "notify_prefs")?.value, { [ADMIN]: ["fun"] });
+  await say(db, 505, "ขอลุค");
+  const sent = await say(db, 505, "อยากเป็นนางฟ้า");
+  assert.equal(textTo(sent, 999), "");
+  // เปิดคืน
+  await tap(db, 999, "np|fun|1");
+  assert.deepEqual(db.tables.settings.find((r: any) => r.key === "notify_prefs")?.value, { [ADMIN]: [] });
+});
+
+test("ตั้งค่าแจ้งเตือน: น้องเห็นแค่สรุปเช้าของตัวเอง และกดสวิตช์ของทีมไม่ได้", async () => {
+  const db = seed();
+  const out = textTo(await say(db, 505, "ตั้งค่าแจ้งเตือน"), 505);
+  assert.match(out, /สรุปงานของฉันตอนเช้า/);
+  assert.doesNotMatch(out, /รายงาน 16:00/);
+  await tap(db, 505, "np|report|0");
+  assert.equal(db.tables.settings.find((r: any) => r.key === "notify_prefs"), undefined);
 });

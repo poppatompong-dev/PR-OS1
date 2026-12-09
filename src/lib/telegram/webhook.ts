@@ -26,6 +26,8 @@ import {
   type TaskItem,
 } from "@/lib/line/data";
 import { matchCommand } from "@/lib/line/webhook";
+import { HEAD_IDS } from "@/lib/notifications/head-brief";
+import { KIND_LABEL, PREFS_CB, isPrefsCommand, kindsFor, loadPrefs, parseKind, prefsMessage, setPref } from "@/lib/notifications/prefs";
 import { faqText, matchFaq } from "@/lib/line/faq";
 import { UNAVAILABLE_PRESETS, appUrl } from "@/lib/line/messages";
 import { announceDoneText, createAnnouncement, parseAnnounceCommand } from "@/lib/announcements";
@@ -241,6 +243,9 @@ async function handleText(ctx: Ctx, chatId: number, raw: string, from?: { first_
   if (/^(ทัวร์|ทัวร|tour|\/tour)$/i.test(text.replace(/\s+/g, ""))) return [tgTour(0)];
   if (/^(คู่มือ|คู่มือหัวหน้า|\/guide)$/i.test(text.replace(/\s+/g, "")) && (await isAdminOf(ctx.admin, person.id))) return [tgHeadGuide(person.displayName, pulseButtons())];
 
+  // 🔔 ตั้งค่าแจ้งเตือน (9 Dec 2026): each person switches their own messages on/off.
+  if (isPrefsCommand(text)) return [prefsMessage(await loadPrefs(ctx.admin), person.id, await isWatcher(ctx, person.id))];
+
   const cmd = matchCommand(text);
   const today = todayInBangkok();
   switch (cmd) {
@@ -378,6 +383,11 @@ async function chatReply(ctx: Ctx, person: LinePerson, chatId: number, text: str
 }
 
 /** โหมดแม่ or plain, and what to call the person in it. */
+/** หัวหน้าฝ่าย / แอดมินผู้ติดตามงาน: they see the team-wide switches too. */
+async function isWatcher(ctx: Ctx, personId: string): Promise<boolean> {
+  return HEAD_IDS.includes(personId) || (await isAdminOf(ctx.admin, personId));
+}
+
 async function voiceOf(ctx: Ctx, person: LinePerson): Promise<{ mom: boolean; title: string }> {
   const { data } = await ctx.admin.from("people").select("metadata").eq("id", person.id).maybeSingle();
   const mom = momOn(person.id, (data?.metadata as Record<string, unknown> | null) ?? null);
@@ -621,6 +631,21 @@ async function handleCallback(ctx: Ctx, q: NonNullable<TgUpdate["callback_query"
     const r = await setRequestStatus(ctx.admin, { requestId: p.id, status, by: person.id, base: appUrl("/") });
     await answerCallback(q.id, r.ok ? `${REQ_STATUS_ICON[status]} ${REQ_STATUS_TH[status]}${r.notified ? " · แจ้งน้องแล้ว" : ""}` : (r.error ?? "ทำไม่สำเร็จ"));
     if (r.ok) await tellAdminsByTelegram(ctx.admin, `${REQ_STATUS_ICON[status]} ${esc(titleFor(person.id, person.displayName))} ตั้งคำขอเป็น "${REQ_STATUS_TH[status]}"${r.notified ? " · แจ้งเจ้าของคำขอแล้ว" : ""}`);
+    return;
+  }
+
+  if (p.a === PREFS_CB) {
+    const kind = parseKind(p.id);
+    const watcher = await isWatcher(ctx, person.id);
+    if (!kind || !kindsFor(watcher).includes(kind)) return void (await answerCallback(q.id));
+    const on = p.v === "1";
+    try {
+      const prefs = await setPref(ctx.admin, person.id, kind, on);
+      await answerCallback(q.id, on ? "✅ เปิดแล้ว" : "🔕 ปิดแล้ว");
+      await edit(prefsMessage(prefs, person.id, watcher, `${on ? "เปิด" : "ปิด"} ${KIND_LABEL[kind]} แล้ว`));
+    } catch {
+      await answerCallback(q.id, "บันทึกไม่สำเร็จ ลองใหม่อีกครั้งครับ");
+    }
     return;
   }
 

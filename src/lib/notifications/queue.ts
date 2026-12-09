@@ -18,6 +18,7 @@
 // Until LINE credentials exist, due rows are marked 'skipped' (simulation),
 // exactly as before, so nothing piles up.
 
+import { keepWanting, loadPrefs, wants } from "@/lib/notifications/prefs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { LAST_RUN_KEY, RETRY_TAG, isTransientFailure } from "@/lib/notifications/health";
@@ -374,7 +375,9 @@ async function pushToAdmins(
   tgMessage?: TgMessage,
   lineEnabled = true,
 ): Promise<number> {
-  const admins = await getPeopleByIds(admin, await getAdminRecipientIds(admin));
+  const ids = await getAdminRecipientIds(admin);
+  // รายงาน 16:00 can be switched off per person (ตั้งค่าแจ้งเตือน, 9 Dec 2026); quota warnings cannot.
+  const admins = await getPeopleByIds(admin, type === "admin_report" ? await keepWanting(admin, ids, "report") : ids);
   let sent = 0;
   for (const a of admins) {
     const tgChat = tgMessage ? telegramFor(a.telegramChatId) : null;
@@ -419,6 +422,9 @@ async function sendDailySummaries(
   for (const t of tasks) byPerson.set(t.personId, [...(byPerson.get(t.personId) ?? []), t]);
   // Weekend: only those who work that day hear from the bot.
   if (todayOnly) for (const [id, ts] of [...byPerson]) if (!ts.some((t) => t.event.eventDate === today)) byPerson.delete(id);
+  // ☀️ สรุปเช้าของฉัน switched off in Telegram (9 Dec 2026).
+  const prefs = await loadPrefs(admin);
+  for (const id of [...byPerson.keys()]) if (!wants(prefs, id, "daily")) byPerson.delete(id);
 
   // When the budget is tight, people with something still to acknowledge come first.
   const outstanding = (ts: TaskItem[]) => ts.filter((t) => !t.acknowledged && !t.unavailable).length;

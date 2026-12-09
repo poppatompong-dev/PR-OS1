@@ -9,6 +9,7 @@ import { getQuotaStatus, pushMessages } from "@/lib/line/api";
 import { getAdminRecipientIds, getFunRecipientIds, getPeopleByIds, logPush, type TaskItem } from "@/lib/line/data";
 import { jobStartMs, mayNotifyJob } from "@/lib/notifications/office-hours";
 import { unavailableAlertMessage } from "@/lib/line/messages";
+import { keepWanting } from "@/lib/notifications/prefs";
 import { sendTelegram } from "@/lib/telegram/api";
 import { tgUnavailableAlert } from "@/lib/telegram/messages";
 import { HEAD_LIVE, bangkokMinutes, isQuietHour, tellHeadsUnavailable } from "@/lib/notifications/head-brief";
@@ -24,7 +25,7 @@ export async function alertAdminsUnavailable(admin: SupabaseClient, task: TaskIt
   // Out of office hours only for a job before the next office morning; otherwise the
   // 08:00 brief carries it (owner via พี่เอิร์ธ, 20 Nov 2026).
   if (!mayNotifyJob(jobStartMs(task.event.eventDate, task.event.startTime))) return 0;
-  const admins = await getPeopleByIds(admin, await getAdminRecipientIds(admin));
+  const admins = await getPeopleByIds(admin, await keepWanting(admin, await getAdminRecipientIds(admin), "urgent"));
   // 21:00–07:00: still sent at once, without a sound (owner, 17 Nov 2026).
   const silent = HEAD_LIVE && isQuietHour(bangkokMinutes());
   let remaining: number | null = null; // LINE quota, read only if someone needs LINE

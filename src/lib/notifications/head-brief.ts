@@ -18,6 +18,7 @@ import { titleFor } from "@/lib/telegram/chat";
 import { nickname } from "@/lib/monitor/nicknames";
 import { jobIcon } from "@/lib/events/job-icon";
 import { jobStartMs, nextOfficeOpen, officeOpen } from "@/lib/notifications/office-hours";
+import { keepWanting, type NotifyKind } from "@/lib/notifications/prefs";
 
 /** คุณสมัชชา ปาลวัตร์ หัวหน้าฝ่ายบริการและเผยแพร่วิชาการ. */
 export const HEAD_IDS = ["774174ff-e0cc-4bc5-922e-13fd1b05750d"];
@@ -193,9 +194,10 @@ export async function loadBriefChanges(admin: SupabaseClient, since: string, tod
   return out;
 }
 
-/** Heads + admins with a Telegram chat, each once. */
-export async function headRecipients(admin: SupabaseClient): Promise<LinePerson[]> {
-  const ids = [...new Set([...HEAD_IDS, ...(await getAdminRecipientIds(admin))])];
+/** Heads + admins with a Telegram chat, each once — minus those who switched this kind off. */
+export async function headRecipients(admin: SupabaseClient, kind?: NotifyKind): Promise<LinePerson[]> {
+  let ids = [...new Set([...HEAD_IDS, ...(await getAdminRecipientIds(admin))])];
+  if (kind) ids = await keepWanting(admin, ids, kind);
   return (await getPeopleByIds(admin, ids)).filter((p) => p.telegramChatId);
 }
 
@@ -217,7 +219,6 @@ export async function runHeadDuties(admin: SupabaseClient, now = new Date()): Pr
   if (!HEAD_LIVE) return { brief: 0, nobody: 0 };
   const today = todayInBangkok();
   const minutes = bangkokMinutes(now);
-  const people = await headRecipients(admin);
   let brief = 0;
   let nobody = 0;
 
@@ -225,6 +226,7 @@ export async function runHeadDuties(admin: SupabaseClient, now = new Date()): Pr
     const since = (await lastBriefAt(admin)) ?? new Date(now.getTime() - 24 * 3600_000).toISOString();
     const jobs = await loadBriefJobs(admin, today, addDays(today, 1));
     if (briefDue(today, jobs.length)) {
+      const people = await headRecipients(admin, "brief");
       const changes = await loadBriefChanges(admin, since, today);
       for (const p of people) {
         if (!(await claimRun(admin, `head:${today}:${p.id}`))) continue;
@@ -242,6 +244,7 @@ export async function runHeadDuties(admin: SupabaseClient, now = new Date()): Pr
     const h = hoursLeft(j, now);
     return h > 0 && (h <= NOBODY_HOURS || jobStartMs(j.date, j.start) < reopen) && nobodyYet(j);
   });
+  const people = soon.length ? await headRecipients(admin, "urgent") : [];
   for (const j of soon) {
     if (!(await claimRun(admin, `nobody:${j.id}:${j.date}`))) continue;
     const msg = buildNobodyAlert(j, now);
@@ -257,7 +260,8 @@ export async function runHeadDuties(admin: SupabaseClient, now = new Date()): Pr
 export async function tellHeadsUnavailable(admin: SupabaseClient, msg: TgMessage, now = new Date()): Promise<number> {
   if (!HEAD_LIVE) return 0;
   const adminIds = new Set(await getAdminRecipientIds(admin));
-  const heads = (await getPeopleByIds(admin, HEAD_IDS.filter((id) => !adminIds.has(id)))).filter((p) => p.telegramChatId);
+  const wanted = await keepWanting(admin, HEAD_IDS.filter((id) => !adminIds.has(id)), "urgent");
+  const heads = (await getPeopleByIds(admin, wanted)).filter((p) => p.telegramChatId);
   let sent = 0;
   for (const h of heads) {
     const r = await sendTelegram(h.telegramChatId!, { ...msg, silent: isQuietHour(bangkokMinutes(now)) });
