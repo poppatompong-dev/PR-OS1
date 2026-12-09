@@ -127,7 +127,8 @@ test("น้องแจ้งลาเองในปุ่มปฏิทิ�
   const del = buttons(c6).find((b) => b.startsWith("lv|del|"));
   assert.ok(del);
   await tap(db, 506, del!);
-  assert.equal(db.tables.settings.find((r: any) => r.key === "leaves")?.value.length, 0);
+  // in force: none (a cancelled entry may wait for its office-hours notice to พี่เอิร์ธ)
+  assert.equal(db.tables.settings.find((r: any) => r.key === "leaves")?.value.filter((l: any) => !l.cancelled).length, 0);
 });
 
 test("บันทึกลาแทน: เฉพาะพี่เอิร์ธ/แอดมิน · id ที่ขึ้นต้นเหมือนกันไม่ปนกัน", async () => {
@@ -206,4 +207,16 @@ test("กด ✅ ซ้ำเร็วๆ บนข้อความเดี�
   const c = await tap(db, 506, leaveCb("ok", "me", tomorrow, tomorrow, "pm"));
   assert.equal(db.tables.settings.find((r: any) => r.key === "leaves")?.value.length, 0);
   assert.match(JSON.stringify(c.map((x: any) => x.body)), /บันทึกไว้แล้ว/);
+});
+
+test("ลาวันนี้หลังเลิกงาน: งานเช้าที่จบไปแล้วไม่นับว่าชน · ไม่แจ้งใครนอกเวลา", async () => {
+  const { tellLeave } = await import("@/lib/telegram/leave-flow");
+  const db = seed();
+  const done = { ...ev, id: "e0", event_date: "2026-12-09", start_time: "08:30:00", end_time: "16:00:00" };
+  db.tables.assignments.push({ id: "a0", assignment_version: 1, person_id: KAE, assignment_status: "assigned", role_names: "ภาพนิ่ง", unavailable_at: null, person: people[0], acknowledgements: [], event: done });
+  const f = captureFetch();
+  let told: boolean;
+  try { told = await tellLeave(db as any, L({ personId: KAE, from: "2026-12-09", to: "2026-12-09", by: EARTH }), new Date("2026-12-09T09:40:00Z")); } finally { f.restore(); }
+  assert.equal(told, false); // รอเช้า
+  assert.equal(f.calls.filter((c: any) => c.body?.chat_id).length, 0);
 });

@@ -88,10 +88,19 @@ export function jobLine(t: TaskItem): string {
   return `• ${esc(dayLabel(t.event.eventDate))} ${t.event.startTime.slice(0, 5)} ${esc(t.event.title)} (${esc(t.roleName)})`;
 }
 
-async function clashingTasks(admin: SupabaseClient, personId: string, from: string, to: string, part: LeavePart): Promise<TaskItem[]> {
+/**
+ * Jobs on the leave that still matter: a job that has already ended (a leave recorded late
+ * for today) needs no one to stand in, and must not set off an after-hours alert.
+ */
+async function clashingTasks(admin: SupabaseClient, personId: string, from: string, to: string, part: LeavePart, now = new Date()): Promise<TaskItem[]> {
   const tasks = await loadTasks(admin, { from, to, personId });
   const leave = [{ id: "x", personId, from, to, part, by: "", at: "" }];
-  return tasks.filter((t) => !t.unavailable && clashes(leave, personId, t.event.eventDate, t.event.startTime, t.event.endTime));
+  return tasks.filter(
+    (t) =>
+      !t.unavailable &&
+      jobStartMs(t.event.eventDate, t.event.endTime ?? t.event.startTime) > now.getTime() &&
+      clashes(leave, personId, t.event.eventDate, t.event.startTime, t.event.endTime),
+  );
 }
 
 /** Step 4: confirm, with the jobs it would clash with. */
@@ -124,7 +133,7 @@ export async function tellLeave(admin: SupabaseClient, l: Leave, now = new Date(
   const [person] = await getPeopleByIds(admin, [l.personId]);
   if (!person) return true;
   const name = nickname(person.id, person.displayName);
-  const clash = await clashingTasks(admin, l.personId, l.from, l.to, l.part);
+  const clash = await clashingTasks(admin, l.personId, l.from, l.to, l.part, now);
   const urgentNow = clash.some((t) => mayNotifyJob(jobStartMs(t.event.eventDate, t.event.startTime), now));
   if (!officeOpen(now) && !(clash.length && urgentNow)) return false;
   // พี่เอิร์ธ recorded it himself: he saw the clashes on the confirm screen.
@@ -151,7 +160,7 @@ export async function tellCancel(admin: SupabaseClient, l: Leave, now = new Date
   const [person] = await getPeopleByIds(admin, [l.personId]);
   if (!person) return true;
   const name = nickname(person.id, person.displayName);
-  const clash = await clashingTasks(admin, l.personId, l.from, l.to, l.part);
+  const clash = await clashingTasks(admin, l.personId, l.from, l.to, l.part, now);
   const ids = new Set<string>(l.by !== JOB_OWNER_ID && l.cancelledBy !== JOB_OWNER_ID ? [JOB_OWNER_ID] : []);
   if (clash.length) for (const id of await keepWanting(admin, HEAD_IDS, "urgent")) ids.add(id);
   ids.delete(l.personId);
