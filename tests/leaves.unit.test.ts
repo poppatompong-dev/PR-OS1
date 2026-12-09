@@ -242,3 +242,20 @@ test("คำตอบไม่หาย: Telegram สะดุดครั้ง
   assert.equal(sent.filter((x) => /ใครลา/.test(x)).length, 1, sent.join(" | "));
   assert.ok(sent.some((x) => /ระบบสะดุด/.test(x)), sent.join(" | "));
 });
+
+test("บันทึก/ยกเลิกลาของวันนี้หลังเลิกงาน: ไม่บอกว่าจะแจ้งพี่เอิร์ธ · ไม่ค้างไว้แจ้งพรุ่งนี้", async () => {
+  const { leaveStep } = await import("@/lib/telegram/leave-flow");
+  const { officeOpen } = await import("@/lib/notifications/office-hours");
+  if (officeOpen()) return; // the after-hours path only (run time decides)
+  const db = seed();
+  const me = { id: KAE, displayName: "แข", telegramChatId: "506" } as any;
+  const f = captureFetch();
+  try {
+    const r = await leaveStep(db as any, me, parseLeaveCb(leaveCb("ok", "me", today, today, "full"))!, today);
+    assert.match(String(r.edit?.text), /วันนี้เลิกงานแล้ว/);
+    const id = db.tables.settings.find((x: any) => x.key === "leaves").value[0].id;
+    const d = await leaveStep(db as any, me, parseLeaveCb(`lv|del|${id}`)!, today);
+    assert.doesNotMatch(String(d.edit?.text), /แจ้งพี่เอิร์ธ/);
+  } finally { f.restore(); }
+  assert.equal(db.tables.settings.find((x: any) => x.key === "leaves").value.length, 0);
+});

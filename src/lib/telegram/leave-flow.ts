@@ -239,10 +239,12 @@ export async function leaveStep(admin: SupabaseClient, me: LinePerson, cb: Leave
     const l = all.find((x) => x.id === cb.who);
     if (!l) return { toast: "ไม่พบรายการนี้ (อาจยกเลิกไปแล้ว)" };
     if (l.personId !== me.id && !(await canRecordFor(admin, me.id))) return { toast: "ยกเลิกได้เฉพาะของตัวเองครับ" };
-    await removeLeave(admin, l.id, me.id, today);
+    // Ends today and the office has closed: by morning it is over, nobody needs telling.
+    const late = l.to === today && !officeOpen();
+    await removeLeave(admin, l.id, late ? undefined : me.id, today);
     // พี่เอิร์ธ knew about it: tell him now (office hours) or with the next scheduler run.
     let note = "";
-    if (l.told) {
+    if (l.told && !late) {
       const sent = await tellCancel(admin, { ...l, cancelled: true, cancelledBy: me.id }).catch(() => false);
       if (sent) await markTold(admin, [l.id]);
       if (me.id !== JOB_OWNER_ID && l.by !== JOB_OWNER_ID) note = sent ? "\n📨 แจ้งพี่เอิร์ธแล้ว" : "\n📨 จะแจ้งพี่เอิร์ธในเวลาราชการ";
