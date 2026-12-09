@@ -718,3 +718,9 @@
 .hm--lite .bm-ticker--step { justify-content: flex-start; padding: 0 calc(44 * var(--u)); }
 .hm--lite .bm-ticker-step { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; animation: bm-tick-in .5s ease-out both; }
 @keyframes bm-tick-in { from { opacity: 0; transform: translateY(40%); } }
+
+/* 🏖 ลาวันนี้ (9 Dec 2026): resting in the bottom-left corner with a sign */
+.tv-rest{position:fixed;left:1.2vw;bottom:0;z-index:39;display:flex;gap:.6vw;pointer-events:none;align-items:flex-end}
+.tv-rest-one{position:relative;width:6.2vw;display:flex;flex-direction:column;align-items:center;opacity:.92}
+.tv-rest-one img{width:100%;height:auto;display:block;filter:saturate(.85)}
+.tv-rest-sign{background:#fff7e6;color:#7a4a00;border:2px solid #7a4a00;border-radius:10px;padding:.1em .5em;font-weight:800;font-size:1.05vw;white-space:nowrap;margin-bottom:-.3vw;box-shadow:2px 2px 0 #7a4a00}

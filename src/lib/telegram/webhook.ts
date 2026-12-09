@@ -27,6 +27,8 @@ import {
 } from "@/lib/line/data";
 import { matchCommand } from "@/lib/line/webhook";
 import { HEAD_IDS } from "@/lib/notifications/head-brief";
+import { LEAVE_CB, isCancelLeaveCommand, isLeaveCommand, isLeaveForCommand, isWhoLeaveCommand, parseLeaveCb } from "@/lib/leaves";
+import { canRecordFor, cancelList, leaveStep, peoplePicker, startPicker, whoIsAway } from "@/lib/telegram/leave-flow";
 import { KIND_LABEL, PREFS_CB, isPrefsCommand, kindsFor, loadPrefs, parseKind, prefsMessage, setPref } from "@/lib/notifications/prefs";
 import { faqText, matchFaq } from "@/lib/line/faq";
 import { UNAVAILABLE_PRESETS, appUrl } from "@/lib/line/messages";
@@ -242,6 +244,12 @@ async function handleText(ctx: Ctx, chatId: number, raw: string, from?: { first_
   }
   if (/^(ทัวร์|ทัวร|tour|\/tour)$/i.test(text.replace(/\s+/g, ""))) return [tgTour(0)];
   if (/^(คู่มือ|คู่มือหัวหน้า|\/guide)$/i.test(text.replace(/\s+/g, "")) && (await isAdminOf(ctx.admin, person.id))) return [tgHeadGuide(person.displayName, pulseButtons())];
+
+  // 🏖 วันลา (9 Dec 2026): ลา · บันทึกลา (พี่เอิร์ธ/แอดมิน) · ยกเลิกลา · ใครลา.
+  if (isLeaveCommand(text)) return [startPicker("me", null)];
+  if (isLeaveForCommand(text)) return [(await canRecordFor(ctx.admin, person.id)) ? await peoplePicker(ctx.admin) : { text: "🙏 บันทึกลาแทนได้เฉพาะพี่เอิร์ธ/แอดมิน · ลาของตัวเองพิมพ์ <b>ลา</b>", keyboard: KEYBOARD }];
+  if (isCancelLeaveCommand(text)) return [await cancelList(ctx.admin, person, await canRecordFor(ctx.admin, person.id))];
+  if (isWhoLeaveCommand(text)) return [await whoIsAway(ctx.admin)];
 
   // 🔔 ตั้งค่าแจ้งเตือน (9 Dec 2026): each person switches their own messages on/off.
   if (isPrefsCommand(text)) return [prefsMessage(await loadPrefs(ctx.admin), person.id, await isWatcher(ctx, person.id))];
@@ -631,6 +639,19 @@ async function handleCallback(ctx: Ctx, q: NonNullable<TgUpdate["callback_query"
     const r = await setRequestStatus(ctx.admin, { requestId: p.id, status, by: person.id, base: appUrl("/") });
     await answerCallback(q.id, r.ok ? `${REQ_STATUS_ICON[status]} ${REQ_STATUS_TH[status]}${r.notified ? " · แจ้งน้องแล้ว" : ""}` : (r.error ?? "ทำไม่สำเร็จ"));
     if (r.ok) await tellAdminsByTelegram(ctx.admin, `${REQ_STATUS_ICON[status]} ${esc(titleFor(person.id, person.displayName))} ตั้งคำขอเป็น "${REQ_STATUS_TH[status]}"${r.notified ? " · แจ้งเจ้าของคำขอแล้ว" : ""}`);
+    return;
+  }
+
+  if (p.a === LEAVE_CB) {
+    const lcb = parseLeaveCb(q.data ?? "");
+    if (!lcb) return void (await answerCallback(q.id));
+    try {
+      const r = await leaveStep(ctx.admin, person, lcb);
+      await answerCallback(q.id, r.toast);
+      if (r.edit) await edit(r.edit);
+    } catch {
+      await answerCallback(q.id, "บันทึกไม่สำเร็จ ลองใหม่อีกครั้งครับ");
+    }
     return;
   }
 

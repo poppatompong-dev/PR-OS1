@@ -7,6 +7,7 @@ import { CalendarMonthView } from "@/components/CalendarMonthView";
 import { CalendarWeekView } from "@/components/CalendarWeekView";
 import { getDepartments, getScheduleEvents } from "@/lib/events/queries";
 import { todayInBangkok } from "@/lib/date";
+import { upcomingAway } from "@/lib/leaves-view";
 import { Calendar as CalendarIcon, CalendarDays, CalendarX2, Columns3, Filter, PlusCircle, Search, Table as TableIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -39,9 +40,10 @@ export default async function SchedulePage({
     search: sp.search ?? "",
   };
 
-  const [events, departments] = await Promise.all([
+  const [events, departments, away] = await Promise.all([
     getScheduleEvents(filters),
     getDepartments(),
+    upcomingAway(14),
   ]);
 
   const makeViewUrl = (newView: string) => {
@@ -68,6 +70,19 @@ export default async function SchedulePage({
           เพิ่มงานใหม่
         </Link>
       </header>
+
+      {/* 🏖 ใครลา 14 วันข้างหน้า (9 Dec 2026) — แจ้งลาใน Telegram พิมพ์ "ลา" */}
+      {away.length ? (
+        <div className="away-strip" role="note" style={{ margin: "0 0 12px", padding: "8px 12px", borderRadius: 10, background: "#fff7e6", border: "1px solid #f3d19e", color: "#7a4a00", fontSize: 14, lineHeight: 1.6 }}>
+          <b>🏖 ลา/หยุด 14 วันข้างหน้า:</b>{" "}
+          {away.map((a, i) => (
+            <span key={`${a.personId}-${a.from}`}>
+              {i ? " · " : ""}
+              {a.name} {a.label}
+            </span>
+          ))}
+        </div>
+      ) : null}
 
       {/* Toolbar & View Switcher */}
       <div className="schedule-controls">

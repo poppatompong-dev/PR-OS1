@@ -19,6 +19,7 @@ import { nickname } from "@/lib/monitor/nicknames";
 import { jobIcon } from "@/lib/events/job-icon";
 import { jobStartMs, nextOfficeOpen, officeOpen } from "@/lib/notifications/office-hours";
 import { keepWanting, type NotifyKind } from "@/lib/notifications/prefs";
+import { PART_LABEL, leaveOn, loadLeaves } from "@/lib/leaves";
 
 /** คุณสมัชชา ปาลวัตร์ หัวหน้าฝ่ายบริการและเผยแพร่วิชาการ. */
 export const HEAD_IDS = ["774174ff-e0cc-4bc5-922e-13fd1b05750d"];
@@ -76,12 +77,15 @@ export function followUps(jobs: BriefJob[]): string[] {
 
 export const jobsListButton = (): TgButton => ({ text: "📋 เปิดรายการงาน", web_app: { url: appUrl("/liff/add-event/jobs?tg=1") } });
 
-export function buildHeadBrief(o: { greet: string; today: string; jobs: BriefJob[]; changes: BriefChange[] }): TgMessage {
+export function buildHeadBrief(o: { greet: string; today: string; jobs: BriefJob[]; changes: BriefChange[]; away?: { today: string[]; tomorrow: string[] } }): TgMessage {
   const tomorrow = addDays(o.today, 1);
   const todays = o.jobs.filter((j) => j.date === o.today);
   const tomorrows = o.jobs.filter((j) => j.date === tomorrow);
   const block = (j: BriefJob) => [`${ic(j)} <b>${dot(j.start)}</b> ${esc(j.title)}`, `      📍 ${esc(j.place)}`, `      👥 ${peopleLine(j)}`];
   const lines = [`☀️ สวัสดีตอนเช้าครับ ${esc(o.greet)}`, `📋 <b>สรุปงานฝ่าย ปชส.</b> · ${esc(dayShort(o.today))}`];
+  // 🏖 ใครลา (9 Dec 2026)
+  if (o.away?.today.length) lines.push(`🏖 ลาวันนี้: ${o.away.today.map(esc).join(" · ")}`);
+  if (o.away?.tomorrow.length) lines.push(`🏖 ลาพรุ่งนี้: ${o.away.tomorrow.map(esc).join(" · ")}`);
   lines.push("", `📌 <b>วันนี้</b> · ${todays.length ? `${todays.length} งาน` : "ไม่มีงาน"}`, ...todays.flatMap(block));
   lines.push("", `🗓 <b>พรุ่งนี้</b> · ${esc(dayShort(tomorrow))} · ${tomorrows.length ? `${tomorrows.length} งาน` : "ไม่มีงาน"}`, ...tomorrows.flatMap(block));
   const fu = followUps(o.jobs);
@@ -194,6 +198,20 @@ export async function loadBriefChanges(admin: SupabaseClient, since: string, tod
   return out;
 }
 
+/** "นัท (ครึ่งเช้า)" lines for who is away today / tomorrow. */
+export async function awayLines(admin: SupabaseClient, today: string): Promise<{ today: string[]; tomorrow: string[] }> {
+  const leaves = await loadLeaves(admin);
+  const tomorrow = addDays(today, 1);
+  const ids = [...new Set(leaves.filter((l) => l.to >= today && l.from <= tomorrow).map((l) => l.personId))];
+  const people = ids.length ? await getPeopleByIds(admin, ids) : [];
+  const on = (d: string) =>
+    people.flatMap((p) => {
+      const l = leaveOn(leaves, p.id, d);
+      return l ? [`${nickname(p.id, p.displayName)}${l.part === "full" ? "" : ` (${PART_LABEL[l.part]})`}`] : [];
+    });
+  return { today: on(today), tomorrow: on(tomorrow) };
+}
+
 /** Heads + admins with a Telegram chat, each once — minus those who switched this kind off. */
 export async function headRecipients(admin: SupabaseClient, kind?: NotifyKind): Promise<LinePerson[]> {
   let ids = [...new Set([...HEAD_IDS, ...(await getAdminRecipientIds(admin))])];
@@ -211,7 +229,8 @@ export async function composeBrief(admin: SupabaseClient, reader: { id: string; 
   const jobs = await loadBriefJobs(admin, today, addDays(today, 1));
   const from = since ?? (await lastBriefAt(admin)) ?? new Date(Date.now() - 24 * 3600_000).toISOString();
   const changes = await loadBriefChanges(admin, from, today);
-  return { msg: buildHeadBrief({ greet: titleFor(reader.id, reader.displayName), today, jobs, changes }), jobs };
+  const away = await awayLines(admin, today);
+  return { msg: buildHeadBrief({ greet: titleFor(reader.id, reader.displayName), today, jobs, changes, away }), jobs };
 }
 
 /** Scheduler hook (every 5 min, 06:00–20:55). Returns messages sent. */
@@ -228,9 +247,10 @@ export async function runHeadDuties(admin: SupabaseClient, now = new Date()): Pr
     if (briefDue(today, jobs.length)) {
       const people = await headRecipients(admin, "brief");
       const changes = await loadBriefChanges(admin, since, today);
+      const away = await awayLines(admin, today).catch(() => undefined);
       for (const p of people) {
         if (!(await claimRun(admin, `head:${today}:${p.id}`))) continue;
-        const r = await sendTelegram(p.telegramChatId!, buildHeadBrief({ greet: titleFor(p.id, p.displayName), today, jobs, changes }));
+        const r = await sendTelegram(p.telegramChatId!, buildHeadBrief({ greet: titleFor(p.id, p.displayName), today, jobs, changes, away }));
         if (r.ok) brief += 1;
       }
     }

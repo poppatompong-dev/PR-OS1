@@ -1,6 +1,7 @@
 import { requireEditorPage } from "@/lib/auth/require-editor-page";
 import { AppShell } from "@/components/AppShell";
 import { UNREACHABLE_NOTE } from "@/lib/notifications/reach";
+import { awayNote } from "@/lib/leaves";
 import { IconPicker } from "@/components/IconPicker";
 import { getEventById, getEventFormData } from "@/lib/events/queries";
 import { createEvent } from "@/lib/events/mutations";
@@ -193,6 +194,7 @@ export default async function NewEventPage({
                   <option key={person.id} value={person.id}>
                     {person.display_name}
                     {person.reachable ? "" : ` ⚠️ ${UNREACHABLE_NOTE}`}
+                    {awayNote(person.leaves)}
                   </option>
                 ))}
               </select>

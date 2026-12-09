@@ -9,6 +9,8 @@ import { authenticateLiff } from "@/lib/liff/auth";
 import { avatarUrl } from "@/lib/avatars";
 import { placeSuggestions } from "@/lib/locations/resolve";
 import { isReachable } from "@/lib/notifications/reach";
+import { leavesBetween, loadLeaves } from "@/lib/leaves";
+import { addDays, todayInBangkok } from "@/lib/date";
 
 export const dynamic = "force-dynamic";
 
@@ -36,5 +38,7 @@ export async function GET(request: Request) {
     // Typed place box (0016): master list + places typed before.
     places: locations,
     departments: (departments.data ?? []).map((d) => ({ id: d.id, name: d.name, short: d.short_name ?? "" })),
+    // 🏖 วันลา (9 Dec 2026): the form marks people away on the chosen date.
+    leaves: leavesBetween(await loadLeaves(admin), todayInBangkok(), addDays(todayInBangkok(), 180)).map(({ id, personId, from, to, part }) => ({ id, personId, from, to, part, by: "", at: "" })),
   });
 }

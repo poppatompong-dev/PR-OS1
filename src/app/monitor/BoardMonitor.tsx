@@ -251,6 +251,28 @@ export function BoardMonitor({ linkable = false, staticMode = false, theme = "a"
     return () => window.removeEventListener("resize", measure);
   });
 
+  // 🏖 ใครลาวันนี้ (9 Dec 2026): they rest on the TV instead of joining the antics.
+  const [away, setAway] = useState<Array<{ id: string; part: "full" | "am" | "pm" }>>([]);
+  const [noonTick, setNoonTick] = useState(0);
+  useEffect(() => {
+    const load = () =>
+      fetch("/api/monitor/away")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => j && Array.isArray(j.away) && setAway(j.away))
+        .catch(() => undefined);
+    load();
+    const id = window.setInterval(() => {
+      load();
+      setNoonTick((n) => n + 1);
+    }, 10 * 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+  const awayNow = useMemo(() => {
+    const h = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", hour: "2-digit", hour12: false }).format(new Date()));
+    return new Set(away.filter((a) => a.part === "full" || (a.part === "am" ? h < 12 : h >= 12)).map((a) => a.id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [away, noonTick]);
+
   useEffect(() => {
     const loadTeam = () =>
       fetchMonitorTeam()
@@ -557,7 +579,7 @@ export function BoardMonitor({ linkable = false, staticMode = false, theme = "a"
       ) : (
         <div className="hm-ticker hm-ticker--quiet bm-ticker">พิมพ์ &quot;ประกาศ ข้อความ&quot; ในแชทบอท เพื่อขึ้นประกาศที่นี่ · ไม่มีงานเปลี่ยนแปลงหรือยกเลิก</div>
       )}
-      <TvCast still={calm} people={castPeople} off={team.off} events={events} festival={festival} />
+      <TvCast still={calm} people={castPeople} off={team.off} events={events} festival={festival} away={awayNow} />
       {bday ? <BirthdayShow bday={bday} still={staticMode} off={team.off} team={castPeople} /> : null}
       {welcome ? <WelcomeShow welcome={welcome} still={staticMode} off={team.off} team={castPeople} /> : null}
       <TvJokeAd jokes={adJokes} still={staticMode} events={events} team={castPeople} off={team.off} />

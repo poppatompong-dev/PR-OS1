@@ -17,11 +17,12 @@ import { RoleChips } from "@/components/RoleChips";
 import type { StagedAttachment } from "@/lib/attachments/rules";
 import { useMiniApp, type Host } from "./host";
 import { guessDepartment } from "@/lib/events/department-guess";
+import { PART_LABEL, clashes, leaveOn, type Leave } from "@/lib/leaves";
 
 type Option = { id: string; name: string };
 type Person = Option & { position: string | null; avatar: string; reachable?: boolean };
 type Dept = { id: string; name: string; short: string };
-type Lists = { me: Option; people: Person[]; roles: Option[]; places: string[]; departments?: Dept[] };
+type Lists = { me: Option; people: Person[]; roles: Option[]; places: string[]; departments?: Dept[]; leaves?: Leave[] };
 type Row = { personId: string; roleIds: string[] };
 type Job = {
   id: string;
@@ -80,6 +81,7 @@ export function AddEventForm({
   const [reason, setReason] = useState("");
   const [lists, setLists] = useState<Lists | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [leaveAck, setLeaveAck] = useState("");
   const [saving, setSaving] = useState<"draft" | "publish" | null>(null);
 
   const [title, setTitle] = useState("");
@@ -180,6 +182,14 @@ export function AddEventForm({
 
   async function save(publish: boolean) {
     setError(null);
+    // 🏖 ใครลาตรงกับงานนี้: เตือน แล้วกดอีกครั้งเพื่อยืนยัน (9 Dec 2026)
+    const away = filled.map((r) => r.personId).filter((id) => clashes(lists?.leaves ?? [], id, eventDate, startTime, endTime || null));
+    const sig = `${eventDate}|${startTime}|${endTime}|${away.join(",")}`;
+    if (away.length && leaveAck !== sig) {
+      setLeaveAck(sig);
+      const names = away.map((id) => lists?.people.find((p) => p.id === id)?.name ?? "").join(", ");
+      return setError(`🏖 ${names} แจ้งลาช่วงเวลานี้ · ถ้ายังจะมอบหมาย กดบันทึกอีกครั้งเพื่อยืนยัน`);
+    }
     if (!title.trim()) return setError("กรุณากรอกชื่องาน");
     if (!eventDate || !startTime) return setError("กรุณาเลือกวันที่และเวลาเริ่ม");
     if (endTime && endTime <= startTime) return setError("เวลาสิ้นสุดต้องหลังเวลาเริ่ม");
@@ -386,6 +396,10 @@ export function AddEventForm({
                 <option key={p.id} value={p.id}>
                   {p.name}
                   {p.reachable === false ? " ⚠️ ไม่ได้รับแจ้ง" : ""}
+                  {(() => {
+                    const l = leaveOn(L.leaves ?? [], p.id, eventDate);
+                    return l ? ` 🏖 ลา${l.part === "full" ? "" : PART_LABEL[l.part]}` : "";
+                  })()}
                 </option>
               ))}
             </select>
@@ -395,6 +409,9 @@ export function AddEventForm({
               </button>
             ) : null}
           </div>
+          {r.personId && clashes(L.leaves ?? [], r.personId, eventDate, startTime, endTime || null) ? (
+            <p className={styles.warnNote}>🏖 คนนี้แจ้งลาช่วงเวลางานนี้ ({PART_LABEL[leaveOn(L.leaves ?? [], r.personId, eventDate)!.part]}) — เลือกคนอื่นแทนได้ หรือกดบันทึกอีกครั้งเพื่อยืนยัน</p>
+          ) : null}
           {L.people.find((p) => p.id === r.personId)?.reachable === false ? (
             <p className={styles.warnNote}>⚠️ คนนี้ยังไม่ผูก Telegram/LINE — ระบบส่งการ์ดแจ้งงานให้ไม่ได้ ช่วยบอกท่านเองด้วย</p>
           ) : null}

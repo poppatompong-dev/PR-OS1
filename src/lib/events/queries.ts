@@ -6,6 +6,8 @@
 // Supabase nested-select results are dynamically shaped (no generated DB types),
 // so `any` is used at the mapping boundary — consistent with the monitor modules.
 
+import { leavesBetween, loadLeaves, type Leave } from "@/lib/leaves";
+import { addDays, todayInBangkok } from "@/lib/date";
 import { isReachable } from "@/lib/notifications/reach";
 import { pointsFromMetadata } from "@/lib/maps";
 import { createClient } from "@/lib/supabase/server";
@@ -134,7 +136,7 @@ export type EventFormData = {
   eventTypes: { id: string; name: string }[];
   roles: { id: string; name: string }[];
   /** reachable = gets cards (Telegram or LINE linked); false → the form warns. */
-  people: { id: string; display_name: string; reachable: boolean }[];
+  people: { id: string; display_name: string; reachable: boolean; leaves?: Leave[] }[];
 };
 
 export async function getEventFormData(): Promise<EventFormData> {
@@ -165,6 +167,15 @@ export async function getEventFormData(): Promise<EventFormData> {
       .order("display_name"),
     placeSuggestions(supabase).catch(() => [] as string[]),
   ]);
+  // Leaves live in settings (admin-only rows): read with the service client, dates only.
+  const away = await (async () => {
+    try {
+      const { createAdminClient } = await import("@/lib/supabase/server");
+      return leavesBetween(await loadLeaves(createAdminClient()), todayInBangkok(), addDays(todayInBangkok(), 60));
+    } catch {
+      return [] as Leave[];
+    }
+  })();
 
   return {
     locations: locations.data ?? [],
@@ -172,8 +183,8 @@ export async function getEventFormData(): Promise<EventFormData> {
     departments: departments.data ?? [],
     eventTypes: eventTypes.data ?? [],
     roles: roles.data ?? [],
-    // Only the yes/no leaves the server — never the chat ids.
-    people: (people.data ?? []).map((p) => ({ id: p.id, display_name: p.display_name, reachable: isReachable(p) })),
+    // Only the yes/no leaves the server — never the chat ids. 🏖 วันลาข้างหน้า (9 Dec 2026).
+    people: (people.data ?? []).map((p) => ({ id: p.id, display_name: p.display_name, reachable: isReachable(p), leaves: away.filter((l) => l.personId === p.id) })),
   };
 }
 

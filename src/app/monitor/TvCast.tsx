@@ -69,9 +69,11 @@ function bangkokHour(): number {
   return Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", hour: "2-digit", hour12: false }).format(new Date()));
 }
 
-export function TvCast({ still, people, off, events = [], festival = null }: { still: boolean; people: string[]; off: Set<string>; events?: MonitorEvent[]; festival?: Festival | null }) {
+export function TvCast({ still, people, off, events = [], festival = null, away = new Set<string>() }: { still: boolean; people: string[]; off: Set<string>; events?: MonitorEvent[]; festival?: Festival | null; away?: Set<string> }) {
   const stage = useRef<HTMLDivElement>(null);
-  const cast = people.filter((id) => CAST_IDS.includes(id) && !off.has(id));
+  // 🏖 ลาวันนี้ (9 Dec 2026): out of the antics, sitting in the corner with a sign instead.
+  const resting = people.filter((id) => CAST_IDS.includes(id) && !off.has(id) && away.has(id));
+  const cast = people.filter((id) => CAST_IDS.includes(id) && !off.has(id) && !away.has(id));
   const key = cast.join(",");
   const festRef = useRef<Festival | null>(festival);
   festRef.current = festival;
@@ -465,5 +467,20 @@ export function TvCast({ still, people, off, events = [], festival = null }: { s
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [still, key]);
 
-  return <div className="tv-cast" ref={stage} aria-hidden="true" />;
+  return (
+    <>
+      <div className="tv-cast" ref={stage} aria-hidden="true" />
+      {resting.length ? (
+        <div className="tv-rest" aria-label="ลาวันนี้">
+          {resting.slice(0, 4).map((id) => (
+            <div className="tv-rest-one" key={id}>
+              <span className="tv-rest-sign">🏖 ลา</span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/cast/${id}/sit.webp`} alt="" />
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </>
+  );
 }

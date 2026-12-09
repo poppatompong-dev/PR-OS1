@@ -19,6 +19,7 @@
 // exactly as before, so nothing piles up.
 
 import { keepWanting, loadPrefs, wants } from "@/lib/notifications/prefs";
+import { leaveOn, loadLeaves } from "@/lib/leaves";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { LAST_RUN_KEY, RETRY_TAG, isTransientFailure } from "@/lib/notifications/health";
@@ -425,6 +426,9 @@ async function sendDailySummaries(
   // ☀️ สรุปเช้าของฉัน switched off in Telegram (9 Dec 2026).
   const prefs = await loadPrefs(admin);
   for (const id of [...byPerson.keys()]) if (!wants(prefs, id, "daily")) byPerson.delete(id);
+  // 🏖 ลาเต็มวันวันนี้: no morning summary (9 Dec 2026).
+  const leaves = await loadLeaves(admin);
+  for (const id of [...byPerson.keys()]) if (leaveOn(leaves, id, today)?.part === "full") byPerson.delete(id);
 
   // When the budget is tight, people with something still to acknowledge come first.
   const outstanding = (ts: TaskItem[]) => ts.filter((t) => !t.acknowledged && !t.unavailable).length;

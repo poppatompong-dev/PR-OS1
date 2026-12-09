@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { UNREACHABLE_NOTE } from "@/lib/notifications/reach";
+import { awayNote } from "@/lib/leaves";
 import { JobIconTile } from "@/components/JobIconTile";
 import { Avatar } from "@/components/Avatar";
 import Link from "next/link";
@@ -256,6 +257,7 @@ export default async function EventDetailPage({
                   <option key={person.id} value={person.id}>
                     {person.display_name}
                     {person.reachable ? "" : ` ⚠️ ${UNREACHABLE_NOTE}`}
+                    {awayNote(person.leaves, event.eventDate)}
                   </option>
                 ))}
               </select>

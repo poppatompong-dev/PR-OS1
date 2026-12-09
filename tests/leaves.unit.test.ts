@@ -1,0 +1,144 @@
+// วันลา (9 Dec 2026).
+import "./helpers/test-env";
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { captureFetch, fakeDb } from "./helpers/fake-db";
+import { addDays, todayInBangkok } from "@/lib/date";
+import {
+  awayNote, clashes, cleanLeaves, isCancelLeaveCommand, isLeaveCommand, isLeaveForCommand, isWhoLeaveCommand,
+  leaveCb, leaveOn, packDate, parseLeaveCb, partClashes, rangeLabel, unpackDate, type Leave,
+} from "@/lib/leaves";
+import { buildHeadBrief } from "@/lib/notifications/head-brief";
+
+const L = (o: Partial<Leave>): Leave => ({ id: "aaaa1111", personId: "p1", from: "2026-12-10", to: "2026-12-10", part: "full", by: "p1", at: "", ...o });
+
+test("ครึ่งเช้า/บ่าย ชนกับงานไหน", () => {
+  assert.equal(partClashes("am", "09:00", "11:00"), true);
+  assert.equal(partClashes("am", "13:00", "15:00"), false);
+  assert.equal(partClashes("pm", "09:00", "11:00"), false);
+  assert.equal(partClashes("pm", "10:00", "13:00"), true); // ลากยาวเข้าบ่าย
+  assert.equal(partClashes("pm", "13:30", null), true);
+  assert.equal(partClashes("full", "07:00", null), true);
+});
+
+test("leaveOn / clashes ครอบหลายวัน", () => {
+  const ls = [L({ from: "2026-12-10", to: "2026-12-12" }), L({ id: "b", personId: "p2", part: "am" })];
+  assert.ok(leaveOn(ls, "p1", "2026-12-11"));
+  assert.equal(leaveOn(ls, "p1", "2026-12-13"), null);
+  assert.ok(clashes(ls, "p2", "2026-12-10", "08:30", "10:00"));
+  assert.equal(clashes(ls, "p2", "2026-12-10", "13:00", "15:00"), null);
+});
+
+test("ข้อมูลเสียถูกทิ้ง", () => {
+  assert.deepEqual(cleanLeaves([L({}), { id: 1 }, L({ from: "2026-12-12", to: "2026-12-10" }), L({ part: "x" as never })]).length, 1);
+});
+
+test("callback ปุ่มสั้นกว่า 64 ไบต์ และอ่านกลับได้", () => {
+  const d = leaveCb("ok", "dd5a7eb4", "2026-12-10", "2026-12-12", "full");
+  assert.ok(Buffer.byteLength(d) <= 64, d);
+  const p = parseLeaveCb(d)!;
+  assert.equal(p.step, "ok");
+  assert.equal(p.who, "dd5a7eb4");
+  assert.equal(p.d1, "2026-12-10");
+  assert.equal(p.d2, "2026-12-12");
+  assert.equal(p.part, "full");
+  assert.equal(unpackDate(packDate("2027-01-05")), "2027-01-05");
+});
+
+test("คำสั่ง", () => {
+  for (const t of ["ลา", "ขอลา", "แจ้งลา", "/leave"]) assert.ok(isLeaveCommand(t), t);
+  assert.equal(isLeaveCommand("ลาป่วยทำไง"), false);
+  assert.ok(isLeaveForCommand("บันทึกลา"));
+  assert.ok(isCancelLeaveCommand("ยกเลิกลา"));
+  assert.ok(isWhoLeaveCommand("ใครลา"));
+});
+
+test("ป้ายในฟอร์มเว็บ + ช่วงวัน", () => {
+  assert.equal(rangeLabel(L({ part: "am" })), "พฤ. 10 ธ.ค. (ครึ่งเช้า)");
+  assert.equal(rangeLabel(L({ to: "2026-12-12" })), "พฤ. 10 ธ.ค. – ส. 12 ธ.ค.");
+  assert.equal(awayNote([L({})], "2026-12-10"), " 🏖 ลาวันนี้");
+  assert.equal(awayNote([L({})], "2026-12-11"), "");
+  assert.equal(awayNote([L({})]), " 🏖 ลา พฤ. 10 ธ.ค.");
+});
+
+test("สรุปหัวหน้า 08:00 มีบรรทัดใครลา", () => {
+  const m = buildHeadBrief({ greet: "คุณสมัชชา", today: "2026-12-10", jobs: [], changes: [], away: { today: ["นัท (ครึ่งเช้า)"], tomorrow: [] } });
+  assert.match(m.text, /🏖 ลาวันนี้: นัท \(ครึ่งเช้า\)/);
+  assert.doesNotMatch(m.text, /ลาพรุ่งนี้/);
+});
+
+// ---- end to end in Telegram ---------------------------------------------------------
+const today = todayInBangkok();
+const tomorrow = addDays(today, 1);
+const EARTH = "00000000-0000-0000-0000-000000000502";
+const KAE = "00000000-0000-0000-0000-000000000506";
+const ADMIN = "p-admin";
+const people = [
+  { id: KAE, display_name: "นางสาวเทียมแข กิจกล้า", line_user_id: null, telegram_chat_id: 506, is_active: true },
+  { id: EARTH, display_name: "นายธนันธร พันธุ์รอด", line_user_id: null, telegram_chat_id: 502, is_active: true },
+  { id: ADMIN, display_name: "ป๊อปปี้", line_user_id: null, telegram_chat_id: 999, is_active: true },
+];
+const ev = { id: "e1", title: "ถ่ายภาพพิธีเปิด", event_date: tomorrow, start_time: "09:00:00", end_time: "11:00:00", status: "published", deleted_at: null, location: { name: "ศาลากลาง" }, attachments: [], metadata: {} };
+const seed = () =>
+  fakeDb({
+    people,
+    settings: [{ key: "line_admin_person_ids", value: [ADMIN] }],
+    assignments: [{ id: "a1", assignment_version: 1, person_id: KAE, assignment_status: "assigned", role_names: "ภาพนิ่ง", unavailable_at: null, person: people[0], acknowledgements: [], event: ev }],
+  });
+let uid = 5000;
+const run = async (db: any, u: any) => {
+  const { handleTelegramUpdate } = await import("@/lib/telegram/webhook");
+  const f = captureFetch();
+  try {
+    await handleTelegramUpdate({ admin: db }, { update_id: uid++, ...u });
+    return f.calls;
+  } finally { f.restore(); }
+};
+const say = (db: any, chat: number, text: string) => run(db, { message: { message_id: uid, chat: { id: chat, type: "private" }, text } });
+const tap = (db: any, chat: number, data: string) => run(db, { callback_query: { id: `q${uid}`, from: { id: chat }, data, message: { message_id: 9, chat: { id: chat, type: "private" } } } });
+const texts = (calls: any[]) => calls.map((c) => String(c.body?.text ?? "")).join("\n");
+const buttons = (calls: any[]) => calls.flatMap((c) => (c.body?.reply_markup?.inline_keyboard ?? []).flat()).map((b: any) => b.callback_data ?? "");
+
+test("น้องแจ้งลาเองในปุ่มปฏิทิน: ครึ่งเช้าพรุ่งนี้ ชนงาน → เห็นงานที่ชน แล้วบันทึก", async () => {
+  const db = seed();
+  const c1 = await say(db, 506, "ลา");
+  assert.match(texts(c1), /แจ้งลา \/ หยุด[\s\S]*วันแรก/);
+  const start = buttons(c1).find((b) => b === leaveCb("s", "me", tomorrow));
+  assert.ok(start, "พรุ่งนี้อยู่ในปฏิทิน");
+  const c2 = await tap(db, 506, start!);
+  assert.match(texts(c2), /ลาถึงวันไหน/);
+  const c3 = await tap(db, 506, leaveCb("e", "me", tomorrow, tomorrow));
+  assert.match(texts(c3), /ลาช่วงไหน/);
+  const c4 = await tap(db, 506, leaveCb("p", "me", tomorrow, tomorrow, "am"));
+  assert.match(texts(c4), /ยืนยันการลา[\s\S]*ครึ่งเช้า[\s\S]*ตรงกับงานที่ได้รับมอบหมาย 1 งาน[\s\S]*ถ่ายภาพพิธีเปิด/);
+  const c5 = await tap(db, 506, leaveCb("ok", "me", tomorrow, tomorrow, "am"));
+  assert.match(texts(c5), /บันทึกวันลาแล้ว/);
+  const saved = db.tables.settings.find((r: any) => r.key === "leaves")?.value;
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].personId, KAE);
+  assert.equal(saved[0].part, "am");
+  // ซ้ำ → ไม่บันทึกซ้ำ
+  await tap(db, 506, leaveCb("ok", "me", tomorrow, tomorrow, "am"));
+  assert.equal(db.tables.settings.find((r: any) => r.key === "leaves")?.value.length, 1);
+  // ใครลา / ยกเลิกลา
+  assert.match(texts(await say(db, 506, "ใครลา")), /แข · .*ครึ่งเช้า/);
+  const c6 = await say(db, 506, "ยกเลิกลา");
+  const del = buttons(c6).find((b) => b.startsWith("lv|del|"));
+  assert.ok(del);
+  await tap(db, 506, del!);
+  assert.equal(db.tables.settings.find((r: any) => r.key === "leaves")?.value.length, 0);
+});
+
+test("บันทึกลาแทน: เฉพาะพี่เอิร์ธ/แอดมิน", async () => {
+  const db = seed();
+  assert.match(texts(await say(db, 506, "บันทึกลา")), /เฉพาะพี่เอิร์ธ/);
+  await tap(db, 506, leaveCb("ok", EARTH.slice(0, 8), tomorrow, tomorrow, "full"));
+  assert.equal(db.tables.settings.find((r: any) => r.key === "leaves"), undefined);
+  const c1 = await say(db, 502, "บันทึกลา");
+  assert.ok(buttons(c1).includes(`lv|who|${KAE.slice(0, 8)}`));
+  await tap(db, 502, leaveCb("ok", KAE.slice(0, 8), tomorrow, addDays(tomorrow, 2), "am"));
+  const saved = db.tables.settings.find((r: any) => r.key === "leaves")?.value;
+  assert.equal(saved[0].personId, KAE);
+  assert.equal(saved[0].part, "full"); // หลายวัน = เต็มวัน
+  assert.equal(saved[0].by, EARTH);
+});
