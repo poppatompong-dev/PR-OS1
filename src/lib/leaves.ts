@@ -17,6 +17,9 @@ export type Leave = {
   at: string; // ISO
   /** พี่เอิร์ธ (and heads with ⛔ on) were told; false = still to tell in office hours. */
   told?: boolean;
+  /** Cancelled after พี่เอิร์ธ was told: kept only until the "ยกเลิกลา" notice goes out. */
+  cancelled?: boolean;
+  cancelledBy?: string;
 };
 
 export const LEAVES_KEY = "leaves";
@@ -37,13 +40,19 @@ export function cleanLeaves(raw: unknown): Leave[] {
   );
 }
 
-export async function loadLeaves(admin: SupabaseClient): Promise<Leave[]> {
+/** Every stored entry, cancelled ones waiting for their notice included. */
+export async function loadAllLeaves(admin: SupabaseClient): Promise<Leave[]> {
   try {
     const { data } = await admin.from("settings").select("value").eq("key", LEAVES_KEY).maybeSingle();
     return cleanLeaves(data?.value);
   } catch {
     return [];
   }
+}
+
+/** Leaves in force (cancelled ones left out). */
+export async function loadLeaves(admin: SupabaseClient): Promise<Leave[]> {
+  return (await loadAllLeaves(admin)).filter((l) => !l.cancelled);
 }
 
 async function saveLeaves(admin: SupabaseClient, leaves: Leave[]): Promise<void> {
@@ -65,27 +74,47 @@ export function newLeaveId(): string {
 
 export async function addLeave(admin: SupabaseClient, l: Omit<Leave, "id" | "at" | "told">): Promise<Leave> {
   const leave: Leave = { ...l, part: l.from === l.to ? l.part : "full", id: newLeaveId(), at: new Date().toISOString(), told: false };
-  const all = prune(await loadLeaves(admin));
+  const all = prune(await loadAllLeaves(admin));
   await saveLeaves(admin, [...all, leave]);
   return leave;
 }
 
-export async function removeLeave(admin: SupabaseClient, id: string): Promise<Leave | null> {
-  const all = await loadLeaves(admin);
-  const gone = all.find((l) => l.id === id) ?? null;
-  if (gone) await saveLeaves(admin, prune(all.filter((l) => l.id !== id)));
+/**
+ * Cancel a leave. When พี่เอิร์ธ was already told about it (and it has not ended), it stays as
+ * { cancelled, told: false } until the "ยกเลิกลา" notice goes out; otherwise it is dropped.
+ */
+export async function removeLeave(admin: SupabaseClient, id: string, by?: string, today = todayInBangkok()): Promise<Leave | null> {
+  const all = await loadAllLeaves(admin);
+  const gone = all.find((l) => l.id === id && !l.cancelled) ?? null;
+  if (!gone) return null;
+  const keep = gone.told === true && gone.to >= today && !!by;
+  await saveLeaves(admin, prune(keep ? all.map((l) => (l.id === id ? { ...l, cancelled: true, cancelledBy: by, told: false } : l)) : all.filter((l) => l.id !== id)));
   return gone;
 }
 
+/** Notices sent: leaves become told; cancelled ones are dropped. */
 export async function markTold(admin: SupabaseClient, ids: string[]): Promise<void> {
   if (!ids.length) return;
-  const all = await loadLeaves(admin);
-  await saveLeaves(admin, all.map((l) => (ids.includes(l.id) ? { ...l, told: true } : l)));
+  const all = await loadAllLeaves(admin);
+  await saveLeaves(admin, all.filter((l) => !(l.cancelled && ids.includes(l.id))).map((l) => (ids.includes(l.id) ? { ...l, told: true } : l)));
 }
 
-/** The leave covering this person on this date, if any. */
+/** Does an existing leave already cover this one (same person, days and half)? */
+export function covered(leaves: Leave[], personId: string, from: string, to: string, part: LeavePart): boolean {
+  return leaves.some((l) => l.personId === personId && l.from <= from && to <= l.to && (l.part === "full" || l.part === part));
+}
+
+/**
+ * The leave covering this person on this date, if any. Two halves on the same day
+ * (ครึ่งเช้า + ครึ่งบ่าย) count as a full day.
+ */
 export function leaveOn(leaves: Leave[], personId: string, date: string): Leave | null {
-  return leaves.find((l) => l.personId === personId && l.from <= date && date <= l.to) ?? null;
+  const hit = leaves.filter((l) => l.personId === personId && l.from <= date && date <= l.to && !l.cancelled);
+  if (!hit.length) return null;
+  const full = hit.find((l) => l.part === "full");
+  if (full) return full;
+  const parts = new Set(hit.map((l) => l.part));
+  return parts.has("am") && parts.has("pm") ? { ...hit[0], part: "full" } : hit[0];
 }
 
 /** Does a leave part clash with a job from start to end (HH:MM)? */
@@ -160,8 +189,8 @@ export const leaveCb = (step: string, who: string, d1?: string, d2?: string, par
 export function awayNote(leaves: Leave[] | undefined, date?: string): string {
   if (!leaves?.length) return "";
   if (date) {
-    const l = leaves.find((x) => x.from <= date && date <= x.to);
-    return l ? ` 🏖 ลาวันนี้${l.part === "full" ? "" : ` (${PART_LABEL[l.part]})`}` : "";
+    const l = leaveOn(leaves.map((x) => ({ ...x, personId: "_" })), "_", date);
+    return l ? ` 🏖 ลาวันงานนี้${l.part === "full" ? "" : ` (${PART_LABEL[l.part]})`}` : "";
   }
   const next = [...leaves].sort((a, b) => a.from.localeCompare(b.from))[0];
   return ` 🏖 ลา ${rangeLabel(next)}`;

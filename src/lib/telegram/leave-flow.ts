@@ -16,6 +16,8 @@ import {
   MAX_DAYS_AHEAD,
   addLeave,
   clashes,
+  covered,
+  loadAllLeaves,
   dayLabel,
   isWeekend,
   leaveCb,
@@ -140,11 +142,37 @@ export async function tellLeave(admin: SupabaseClient, l: Leave, now = new Date(
   return true;
 }
 
+/**
+ * A leave พี่เอิร์ธ already knew about was cancelled: tell him (quietly) so he stops looking for
+ * someone. Office hours only. Returns true once it is dealt with.
+ */
+export async function tellCancel(admin: SupabaseClient, l: Leave, now = new Date()): Promise<boolean> {
+  if (!officeOpen(now)) return false;
+  const [person] = await getPeopleByIds(admin, [l.personId]);
+  if (!person) return true;
+  const name = nickname(person.id, person.displayName);
+  const clash = await clashingTasks(admin, l.personId, l.from, l.to, l.part);
+  const ids = new Set<string>(l.by !== JOB_OWNER_ID && l.cancelledBy !== JOB_OWNER_ID ? [JOB_OWNER_ID] : []);
+  if (clash.length) for (const id of await keepWanting(admin, HEAD_IDS, "urgent")) ids.add(id);
+  ids.delete(l.personId);
+  if (l.cancelledBy) ids.delete(l.cancelledBy);
+  const text = `↩️ <b>${esc(name)}</b> ยกเลิกลา ${esc(rangeLabel(l))} · มาทำงานตามปกติ${clash.length ? ` (งานที่มอบหมายไว้ ${clash.length} งาน ไม่ต้องหาคนแทนแล้ว)` : ""}`;
+  for (const p of (await getPeopleByIds(admin, [...ids])).filter((x) => x.telegramChatId)) await sendTelegram(p.telegramChatId!, { text, silent: true });
+  if (l.cancelledBy && l.cancelledBy !== l.personId && person.telegramChatId) {
+    await sendTelegram(person.telegramChatId, { text: `↩️ ยกเลิกวันลาให้แล้ว: <b>${esc(rangeLabel(l))}</b>`, silent: true });
+  }
+  return true;
+}
+
 /** Scheduler hook (every 5 min): notices held back out of office hours. */
-export async function runLeaveNotices(admin: SupabaseClient, now = new Date()): Promise<number> {
-  const pending = (await loadLeaves(admin)).filter((l) => l.told === false);
+export async function runLeaveNotices(admin: SupabaseClient, now = new Date(), today = todayInBangkok()): Promise<number> {
+  const pending = (await loadAllLeaves(admin)).filter((l) => l.told === false);
   const done: string[] = [];
-  for (const l of pending) if (await tellLeave(admin, l, now).catch(() => false)) done.push(l.id);
+  for (const l of pending) {
+    // Ended before anyone could be told (e.g. over a weekend): nothing left to act on.
+    if (l.to < today) done.push(l.id);
+    else if (await (l.cancelled ? tellCancel(admin, l, now) : tellLeave(admin, l, now)).catch(() => false)) done.push(l.id);
+  }
   await markTold(admin, done);
   return done.length;
 }
@@ -202,8 +230,15 @@ export async function leaveStep(admin: SupabaseClient, me: LinePerson, cb: Leave
     const l = all.find((x) => x.id === cb.who);
     if (!l) return { toast: "ไม่พบรายการนี้ (อาจยกเลิกไปแล้ว)" };
     if (l.personId !== me.id && !(await canRecordFor(admin, me.id))) return { toast: "ยกเลิกได้เฉพาะของตัวเองครับ" };
-    await removeLeave(admin, l.id);
-    return { toast: "ยกเลิกวันลาแล้ว", edit: { text: `↩️ ยกเลิกวันลา <b>${esc(rangeLabel(l))}</b> แล้ว` } };
+    await removeLeave(admin, l.id, me.id, today);
+    // พี่เอิร์ธ knew about it: tell him now (office hours) or with the next scheduler run.
+    let note = "";
+    if (l.told) {
+      const sent = await tellCancel(admin, { ...l, cancelled: true, cancelledBy: me.id }).catch(() => false);
+      if (sent) await markTold(admin, [l.id]);
+      if (me.id !== JOB_OWNER_ID && l.by !== JOB_OWNER_ID) note = sent ? "\n📨 แจ้งพี่เอิร์ธแล้ว" : "\n📨 จะแจ้งพี่เอิร์ธในเวลาราชการ";
+    }
+    return { toast: "ยกเลิกวันลาแล้ว", edit: { text: `↩️ ยกเลิกวันลา <b>${esc(rangeLabel(l))}</b> แล้ว${note}` } };
   }
   const forOther = cb.who !== "me";
   if (forOther && !(await canRecordFor(admin, me.id))) return { toast: "บันทึกลาแทนได้เฉพาะพี่เอิร์ธ/แอดมินครับ" };
@@ -222,8 +257,7 @@ export async function leaveStep(admin: SupabaseClient, me: LinePerson, cb: Leave
   const part: LeavePart = d1 === d2 ? cb.part ?? "full" : "full";
   if (cb.step === "p") return { edit: await confirmMessage(admin, cb.who, target, d1, d2, part) };
   if (cb.step === "ok") {
-    const existing = (await loadLeaves(admin)).find((l) => l.personId === target.id && l.from === d1 && l.to === d2 && l.part === part);
-    if (existing) return { toast: "บันทึกไว้แล้วครับ" };
+    if (covered(await loadLeaves(admin), target.id, d1, d2, part)) return { toast: "บันทึกไว้แล้วครับ", edit: { text: `ℹ️ วันลา <b>${esc(rangeLabel({ from: d1, to: d2, part }))}</b> บันทึกไว้แล้ว\nดูรายการ พิมพ์ <b>ใครลา</b>` } };
     const leave = await addLeave(admin, { personId: target.id, from: d1, to: d2, part, by: me.id });
     const told = await tellLeave(admin, leave).catch(() => false);
     if (told) await markTold(admin, [leave.id]);

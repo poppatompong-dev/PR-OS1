@@ -645,6 +645,10 @@ async function handleCallback(ctx: Ctx, q: NonNullable<TgUpdate["callback_query"
   if (p.a === LEAVE_CB) {
     const lcb = parseLeaveCb(q.data ?? "");
     if (!lcb) return void (await answerCallback(q.id));
+    // One ✅ per confirm screen: a double tap must not save (and announce) the leave twice.
+    if (lcb.step === "ok" && messageId && !(await claimRun(ctx.admin, `leave_ok:${chatId}:${messageId}`))) {
+      return void (await answerCallback(q.id, "บันทึกไว้แล้วครับ"));
+    }
     try {
       const r = await leaveStep(ctx.admin, person, lcb);
       await answerCallback(q.id, r.toast);

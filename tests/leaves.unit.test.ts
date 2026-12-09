@@ -6,7 +6,7 @@ import { captureFetch, fakeDb } from "./helpers/fake-db";
 import { addDays, todayInBangkok } from "@/lib/date";
 import {
   awayNote, clashes, cleanLeaves, isCancelLeaveCommand, isLeaveCommand, isLeaveForCommand, isWhoLeaveCommand,
-  leaveCb, leaveOn, packDate, shortId, parseLeaveCb, partClashes, rangeLabel, unpackDate, type Leave,
+  covered, leaveCb, leaveOn, removeLeave, packDate, shortId, parseLeaveCb, partClashes, rangeLabel, unpackDate, type Leave,
 } from "@/lib/leaves";
 import { buildHeadBrief } from "@/lib/notifications/head-brief";
 
@@ -56,7 +56,8 @@ test("คำสั่ง", () => {
 test("ป้ายในฟอร์มเว็บ + ช่วงวัน", () => {
   assert.equal(rangeLabel(L({ part: "am" })), "พฤ. 10 ธ.ค. (ครึ่งเช้า)");
   assert.equal(rangeLabel(L({ to: "2026-12-12" })), "พฤ. 10 ธ.ค. – ส. 12 ธ.ค.");
-  assert.equal(awayNote([L({})], "2026-12-10"), " 🏖 ลาวันนี้");
+  assert.equal(awayNote([L({})], "2026-12-10"), " 🏖 ลาวันงานนี้");
+  assert.equal(awayNote([L({ part: "am" }), L({ id: "b", part: "pm" })], "2026-12-10"), " 🏖 ลาวันงานนี้");
   assert.equal(awayNote([L({})], "2026-12-11"), "");
   assert.equal(awayNote([L({})]), " 🏖 ลา พฤ. 10 ธ.ค.");
 });
@@ -143,4 +144,66 @@ test("บันทึกลาแทน: เฉพาะพี่เอิร์
   assert.equal(saved[0].personId, KAE);
   assert.equal(saved[0].part, "full"); // หลายวัน = เต็มวัน
   assert.equal(saved[0].by, EARTH);
+});
+
+test("ครึ่งเช้า + ครึ่งบ่าย วันเดียวกัน = ลาเต็มวัน (งานบ่ายก็ชน)", () => {
+  const ls = [L({ part: "am" }), L({ id: "b", part: "pm" })];
+  assert.equal(leaveOn(ls, "p1", "2026-12-10")?.part, "full");
+  assert.ok(clashes(ls, "p1", "2026-12-10", "14:00", "15:00"));
+  assert.ok(clashes(ls, "p1", "2026-12-10", "09:00", "10:00"));
+  assert.equal(leaveOn([L({ cancelled: true })], "p1", "2026-12-10"), null);
+});
+
+test("บันทึกซ้อนกับวันลาที่มีอยู่ = ไม่บันทึกซ้ำ", () => {
+  const ls = [L({ from: "2026-12-10", to: "2026-12-12" })];
+  assert.ok(covered(ls, "p1", "2026-12-11", "2026-12-11", "am"));
+  assert.ok(covered(ls, "p1", "2026-12-10", "2026-12-12", "full"));
+  assert.equal(covered(ls, "p1", "2026-12-12", "2026-12-13", "full"), false);
+  assert.equal(covered([L({ part: "am" })], "p1", "2026-12-10", "2026-12-10", "pm"), false);
+});
+
+test("ยกเลิกลาหลังแจ้งพี่เอิร์ธแล้ว → แจ้งพี่เอิร์ธว่ายกเลิก (ในเวลาราชการ) แล้วลบทิ้ง", async () => {
+  const { runLeaveNotices } = await import("@/lib/telegram/leave-flow");
+  const db = seed();
+  db.tables.settings.push({ key: "leaves", value: [L({ personId: KAE, by: KAE, told: true })] });
+  await removeLeave(db as any, "aaaa1111", KAE, "2026-12-10");
+  const kept = db.tables.settings.find((r: any) => r.key === "leaves")?.value;
+  assert.equal(kept.length, 1);
+  assert.equal(kept[0].cancelled, true);
+  // หลังเลิกงาน: ยังไม่ส่ง
+  let f = captureFetch();
+  try { await runLeaveNotices(db as any, new Date("2026-12-10T11:00:00Z"), "2026-12-10"); } finally { f.restore(); }
+  assert.equal(f.calls.filter((c: any) => c.body?.chat_id).length, 0);
+  // เช้าวันทำการ: ส่งพี่เอิร์ธ แล้วลบรายการ
+  f = captureFetch();
+  try { await runLeaveNotices(db as any, new Date("2026-12-10T02:30:00Z"), "2026-12-10"); } finally { f.restore(); }
+  const sent = f.calls.filter((c: any) => c.body?.chat_id);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].body.chat_id, 502);
+  assert.match(String(sent[0].body.text), /แข.*ยกเลิกลา/);
+  assert.equal(db.tables.settings.find((r: any) => r.key === "leaves")?.value.length, 0);
+});
+
+test("ยกเลิกก่อนแจ้งพี่เอิร์ธ → ลบเลย ไม่มีข้อความ · ลาที่ผ่านไปแล้วไม่ตามแจ้ง", async () => {
+  const { runLeaveNotices } = await import("@/lib/telegram/leave-flow");
+  const db = seed();
+  db.tables.settings.push({ key: "leaves", value: [L({ personId: KAE, told: false }), L({ id: "old00000", personId: KAE, from: "2026-12-04", to: "2026-12-05", told: false })] });
+  await removeLeave(db as any, "aaaa1111", KAE, "2026-12-08");
+  const f = captureFetch();
+  try { await runLeaveNotices(db as any, new Date("2026-12-08T02:30:00Z"), "2026-12-08"); } finally { f.restore(); }
+  assert.equal(f.calls.filter((c: any) => c.body?.chat_id).length, 0);
+  const left = db.tables.settings.find((r: any) => r.key === "leaves")?.value;
+  assert.equal(left.length, 1);
+  assert.equal(left[0].told, true);
+});
+
+test("กด ✅ ซ้ำเร็วๆ บนข้อความเดียวกัน → บันทึกครั้งเดียว", async () => {
+  const db = seed();
+  await tap(db, 506, leaveCb("ok", "me", tomorrow, tomorrow, "pm"));
+  assert.equal(db.tables.settings.find((r: any) => r.key === "leaves")?.value.length, 1);
+  // even if the first save is not visible yet, the same confirm message cannot save again
+  db.tables.settings.find((r: any) => r.key === "leaves").value = [];
+  const c = await tap(db, 506, leaveCb("ok", "me", tomorrow, tomorrow, "pm"));
+  assert.equal(db.tables.settings.find((r: any) => r.key === "leaves")?.value.length, 0);
+  assert.match(JSON.stringify(c.map((x: any) => x.body)), /บันทึกไว้แล้ว/);
 });
