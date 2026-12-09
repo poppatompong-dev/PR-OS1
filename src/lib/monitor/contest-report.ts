@@ -6,7 +6,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CONTEST, contestNumbers } from "@/lib/monitor/contest";
-import { getFunRecipientIds, getPeopleByIds } from "@/lib/line/data";
+import { claimRun, getFunRecipientIds, getPeopleByIds } from "@/lib/line/data";
 import { esc, sendTelegram } from "@/lib/telegram/api";
 import { nickname } from "@/lib/monitor/nicknames";
 import { splitJoke } from "@/lib/tv-jokes";
@@ -95,14 +95,15 @@ export async function loadContestEntries(admin: SupabaseClient): Promise<Contest
 
 /** Scheduler hook: send the report to the admins once the window has closed. Returns messages sent. */
 export async function sendContestReport(admin: SupabaseClient, now = new Date()): Promise<number> {
-  const { data: done } = await admin.from("audit_logs").select("id").eq("action", "contest_report").eq("entity_id", CONTEST.end).limit(1);
-  if (!contestReportDue(now, (done ?? []).length > 0)) return 0;
+  // 9 Dec 2026: the old guard (an audit_logs row keyed by a date in a uuid column) never
+  // saved, so the list went out on every run. Now: only within 2 days of the close, and
+  // claimed once in notification_runs (unique run_key) before anything is sent.
+  if (!contestReportDue(now, false) || now.getTime() > Date.parse(CONTEST.end) + 2 * 86_400_000) return 0;
+  if (!(await claimRun(admin, `contest_report:${CONTEST.end}`))) return 0;
   const entries = await loadContestEntries(admin);
   const parts = buildContestReport(entries);
   const ids = await getFunRecipientIds(admin);
   const admins = (await getPeopleByIds(admin, ids)).filter((p) => p.telegramChatId);
-  // Guard first so two overlapping runs never send it twice.
-  await admin.from("audit_logs").insert({ entity_type: "contest", entity_id: CONTEST.end, action: "contest_report", changed_by: null, summary: `ส่งสรุปมุกประกวดให้กรรมการ ${admins.length} คน`, new_values: { jokes: entries.length, parts: parts.length } });
   let sent = 0;
   for (const p of admins) {
     for (const text of parts) {
