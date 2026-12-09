@@ -220,3 +220,25 @@ test("ลาวันนี้หลังเลิกงาน: งานเช
   assert.equal(told, false); // รอเช้า
   assert.equal(f.calls.filter((c: any) => c.body?.chat_id).length, 0);
 });
+
+test("คำตอบไม่หาย: Telegram สะดุดครั้งแรก → ส่งซ้ำ · โค้ดพัง → บอกให้ลองใหม่", async () => {
+  const db = seed();
+  const f = captureFetch();
+  const inner = globalThis.fetch;
+  let failed = 0;
+  globalThis.fetch = (async (url: any, init?: any) => {
+    if (String(url).endsWith("/sendMessage") && failed++ === 0) return new Response(JSON.stringify({ ok: false, description: "Bad Gateway" }), { status: 502 });
+    return inner(url, init);
+  }) as any;
+  try {
+    const { handleTelegramUpdate } = await import("@/lib/telegram/webhook");
+    await handleTelegramUpdate({ admin: db as any }, { update_id: 77001, message: { message_id: 1, chat: { id: 506, type: "private" }, text: "ใครลา" } } as any);
+    // โค้ดพัง: ตาราง settings อ่านไม่ได้
+    const broken: any = { ...db, from: (t: string) => (t === "people" ? db.from(t) : t === "notification_runs" ? db.from(t) : (() => { throw new Error("db down"); })()) };
+    await handleTelegramUpdate({ admin: broken }, { update_id: 77002, message: { message_id: 2, chat: { id: 506, type: "private" }, text: "ใครลา" } } as any);
+  } finally { f.restore(); }
+  const sent = f.calls.filter((c: any) => c.url.endsWith("/sendMessage")).map((c: any) => String(c.body?.text));
+  // the first try got a 502 (never reached Telegram); the retry delivered it
+  assert.equal(sent.filter((x) => /ใครลา/.test(x)).length, 1, sent.join(" | "));
+  assert.ok(sent.some((x) => /ระบบสะดุด/.test(x)), sent.join(" | "));
+});

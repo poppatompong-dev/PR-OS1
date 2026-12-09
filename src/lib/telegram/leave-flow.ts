@@ -269,10 +269,13 @@ export async function leaveStep(admin: SupabaseClient, me: LinePerson, cb: Leave
     if (covered(await loadLeaves(admin), target.id, d1, d2, part)) return { toast: "บันทึกไว้แล้วครับ", edit: { text: `ℹ️ วันลา <b>${esc(rangeLabel({ from: d1, to: d2, part }))}</b> บันทึกไว้แล้ว\nดูรายการ พิมพ์ <b>ใครลา</b>` } };
     const leave = await addLeave(admin, { personId: target.id, from: d1, to: d2, part, by: me.id });
     const told = await tellLeave(admin, leave).catch(() => false);
-    if (told) await markTold(admin, [leave.id]);
+    // Only today, recorded after the office closed: by the next office morning it is over.
+    const over = !told && leave.to === today && !officeOpen();
+    if (told || over) await markTold(admin, [leave.id]);
     const clash = await clashingTasks(admin, target.id, d1, d2, part);
     const lines = [`✅ <b>บันทึกวันลาแล้ว</b>`, `👤 ${esc(nickname(target.id, target.displayName))} · 🗓 ${esc(rangeLabel(leave))}`];
-    if (me.id !== JOB_OWNER_ID) lines.push(clash.length ? `⚠️ มีงานชน ${clash.length} งาน · ${told ? "แจ้งพี่เอิร์ธแล้ว" : "จะแจ้งพี่เอิร์ธในเวลาราชการ"} ให้หาคนแทน` : told ? "📨 แจ้งพี่เอิร์ธแล้ว" : "📨 จะแจ้งพี่เอิร์ธในเวลาราชการ");
+    if (me.id !== JOB_OWNER_ID && over) lines.push("📨 วันนี้เลิกงานแล้ว ไม่ต้องแจ้งพี่เอิร์ธ");
+    else if (me.id !== JOB_OWNER_ID) lines.push(clash.length ? `⚠️ มีงานชน ${clash.length} งาน · ${told ? "แจ้งพี่เอิร์ธแล้ว" : "จะแจ้งพี่เอิร์ธในเวลาราชการ"} ให้หาคนแทน` : told ? "📨 แจ้งพี่เอิร์ธแล้ว" : "📨 จะแจ้งพี่เอิร์ธในเวลาราชการ");
     lines.push("", "<i>เปลี่ยนใจ พิมพ์ ยกเลิกลา</i>");
     return { toast: "บันทึกแล้ว", edit: { text: lines.join("\n") } };
   }

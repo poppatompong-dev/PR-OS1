@@ -123,10 +123,29 @@ type Ctx = { admin: SupabaseClient };
 /** Pending-reason rows share LINE's chat-state table under a "tg:" key. */
 const stateKey = (chatId: number) => `tg:${chatId}`;
 
+/** A hiccup (Telegram 5xx/429, network) gets one more try, so a reply does not just vanish. */
+async function reply(chatId: number, msg: TgMessage): Promise<void> {
+  const r = await sendTelegram(chatId, msg);
+  if (r.ok || (r.status && r.status < 500 && r.status !== 429)) return;
+  await new Promise((res) => setTimeout(res, 700));
+  await sendTelegram(chatId, msg);
+}
+
+/** Something broke while answering: say so, so nobody waits for a reply that never comes. */
+export const HICCUP: TgMessage = { text: "🙏 ระบบสะดุดชั่วคราว ลองพิมพ์อีกครั้งนะครับ" };
+
 export async function handleTelegramUpdate(ctx: Ctx, u: TgUpdate): Promise<void> {
   // Telegram retries a delivery that was not answered quickly: do each once.
   if (!(await claimRun(ctx.admin, `tgu:${u.update_id}`))) return;
-  if (u.callback_query) return handleCallback(ctx, u.callback_query);
+  if (u.callback_query) {
+    try {
+      return await handleCallback(ctx, u.callback_query);
+    } catch (err) {
+      console.error("telegram callback failed", err instanceof Error ? err.message : err);
+      await answerCallback(u.callback_query.id, "ระบบสะดุด ลองกดอีกครั้งครับ").catch(() => 0);
+      return;
+    }
+  }
   const m = u.message;
   if (!m || m.chat.type !== "private") return;
   const chatId = m.chat.id;
@@ -148,8 +167,14 @@ export async function handleTelegramUpdate(ctx: Ctx, u: TgUpdate): Promise<void>
       return;
     }
   }
-  const out = await handleText(ctx, chatId, m.text.trim(), m.from);
-  for (const msg of out) await sendTelegram(chatId, msg);
+  let out: TgMessage[];
+  try {
+    out = await handleText(ctx, chatId, m.text.trim(), m.from);
+  } catch (err) {
+    console.error("telegram text failed", err instanceof Error ? err.message : err);
+    out = [HICCUP];
+  }
+  for (const msg of out) await reply(chatId, msg);
 }
 
 async function handleText(ctx: Ctx, chatId: number, raw: string, from?: { first_name?: string; last_name?: string; username?: string }): Promise<TgMessage[]> {
