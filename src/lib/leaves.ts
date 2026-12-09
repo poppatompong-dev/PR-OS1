@@ -140,11 +140,12 @@ export function isWhoLeaveCommand(text: string): boolean {
 }
 
 // ---- Telegram callback data (≤ 64 bytes): lv|step|who|d1|d2|part ----------------------
-// who = "me" or the first 8 chars of the person id; dates as YYMMDD.
+// who = "me" or the person id without dashes; dates as YYMMDD.
 export const LEAVE_CB = "lv";
 export const packDate = (iso: string) => iso.slice(2).replaceAll("-", "");
 export const unpackDate = (s: string | undefined): string | null => (s && /^\d{6}$/.test(s) ? `20${s.slice(0, 2)}-${s.slice(2, 4)}-${s.slice(4, 6)}` : null);
-export const shortId = (id: string) => id.slice(0, 8);
+// The whole id without dashes (32 chars): the seeded ids share their first 8 ("00000000…").
+export const shortId = (id: string) => id.replace(/-/g, "");
 
 export type LeaveCb = { step: string; who: string; d1: string | null; d2: string | null; part: LeavePart | null; arg?: string };
 export function parseLeaveCb(data: string): LeaveCb | null {

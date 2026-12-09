@@ -174,7 +174,7 @@ export async function cancelList(admin: SupabaseClient, me: LinePerson, all: boo
 export async function peoplePicker(admin: SupabaseClient): Promise<TgMessage> {
   const { data } = await admin.from("people").select("id, display_name, is_active").eq("is_active", true).order("display_name");
   const admins = new Set(await getAdminRecipientIds(admin));
-  const team = ((data ?? []) as Array<{ id: string; display_name: string }>).filter((p) => !p.display_name.startsWith("[ทดสอบ]") && (!admins.has(p.id) || p.id === JOB_OWNER_ID));
+  const team = ((data ?? []) as Array<{ id: string; display_name: string }>).filter((p) => !p.display_name.startsWith("[ทดสอบ]") && p.display_name !== "ป๊อปปี้" && (!admins.has(p.id) || p.id === JOB_OWNER_ID));
   const rows: TgButton[][] = [];
   for (let i = 0; i < team.length; i += 2) rows.push(team.slice(i, i + 2).map((p) => ({ text: nickname(p.id, p.display_name), callback_data: `lv|who|${shortId(p.id)}` })));
   return { text: "🏖 <b>บันทึกลาแทน</b> · เลือกชื่อ 👇", buttons: [...rows, cancelRow] };
@@ -184,11 +184,11 @@ export async function canRecordFor(admin: SupabaseClient, personId: string): Pro
   return (await canEditJobs(admin, personId)) || (await getAdminRecipientIds(admin)).includes(personId);
 }
 
-/** Resolve "me" / an 8-char id prefix to a person. */
+/** Resolve "me" / an id without dashes to a person. */
 export async function resolveWho(admin: SupabaseClient, me: LinePerson, who: string): Promise<LinePerson | null> {
   if (who === "me") return me;
   const { data } = await admin.from("people").select("id").eq("is_active", true);
-  const id = ((data ?? []) as Array<{ id: string }>).find((p) => p.id.startsWith(who))?.id;
+  const id = ((data ?? []) as Array<{ id: string }>).find((p) => shortId(p.id) === who)?.id;
   return id ? ((await getPeopleByIds(admin, [id]))[0] ?? null) : null;
 }
 

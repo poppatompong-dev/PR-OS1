@@ -6,7 +6,7 @@ import { captureFetch, fakeDb } from "./helpers/fake-db";
 import { addDays, todayInBangkok } from "@/lib/date";
 import {
   awayNote, clashes, cleanLeaves, isCancelLeaveCommand, isLeaveCommand, isLeaveForCommand, isWhoLeaveCommand,
-  leaveCb, leaveOn, packDate, parseLeaveCb, partClashes, rangeLabel, unpackDate, type Leave,
+  leaveCb, leaveOn, packDate, shortId, parseLeaveCb, partClashes, rangeLabel, unpackDate, type Leave,
 } from "@/lib/leaves";
 import { buildHeadBrief } from "@/lib/notifications/head-brief";
 
@@ -129,14 +129,16 @@ test("น้องแจ้งลาเองในปุ่มปฏิทิ�
   assert.equal(db.tables.settings.find((r: any) => r.key === "leaves")?.value.length, 0);
 });
 
-test("บันทึกลาแทน: เฉพาะพี่เอิร์ธ/แอดมิน", async () => {
+test("บันทึกลาแทน: เฉพาะพี่เอิร์ธ/แอดมิน · id ที่ขึ้นต้นเหมือนกันไม่ปนกัน", async () => {
+  assert.notEqual(shortId(EARTH), shortId(KAE));
+  assert.ok(Buffer.byteLength(leaveCb("ok", shortId(KAE), "2026-12-10", "2026-12-12", "full")) <= 64);
   const db = seed();
   assert.match(texts(await say(db, 506, "บันทึกลา")), /เฉพาะพี่เอิร์ธ/);
-  await tap(db, 506, leaveCb("ok", EARTH.slice(0, 8), tomorrow, tomorrow, "full"));
+  await tap(db, 506, leaveCb("ok", shortId(EARTH), tomorrow, tomorrow, "full"));
   assert.equal(db.tables.settings.find((r: any) => r.key === "leaves"), undefined);
   const c1 = await say(db, 502, "บันทึกลา");
-  assert.ok(buttons(c1).includes(`lv|who|${KAE.slice(0, 8)}`));
-  await tap(db, 502, leaveCb("ok", KAE.slice(0, 8), tomorrow, addDays(tomorrow, 2), "am"));
+  assert.ok(buttons(c1).includes(`lv|who|${shortId(KAE)}`));
+  await tap(db, 502, leaveCb("ok", shortId(KAE), tomorrow, addDays(tomorrow, 2), "am"));
   const saved = db.tables.settings.find((r: any) => r.key === "leaves")?.value;
   assert.equal(saved[0].personId, KAE);
   assert.equal(saved[0].part, "full"); // หลายวัน = เต็มวัน
