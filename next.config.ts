@@ -20,6 +20,12 @@ const nextConfig: NextConfig = {
           { key: "Service-Worker-Allowed", value: "/" },
         ],
       },
+      {
+        // Christmas outfits (344 files, up one week a year): cached so the TV's reloads do not
+        // ask Vercel for each one again (free-tier request quota).
+        source: "/cast-xmas/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=259200" }],
+      },
     ];
   },
 };

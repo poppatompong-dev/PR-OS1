@@ -115,6 +115,41 @@ function Drop() {
   );
 }
 
+function XmasTree() {
+  const lights: [number, number, string][] = [[50, 34, "#ffd36b"], [38, 52, "#ff5d6c"], [60, 56, "#7fd3ff"], [31, 74, "#ffd36b"], [50, 76, "#ff5d6c"], [69, 78, "#ffd36b"], [24, 97, "#7fd3ff"], [43, 99, "#ffd36b"], [61, 98, "#ff8ad8"], [78, 98, "#ff5d6c"]];
+  return (
+    <svg viewBox="0 0 100 124" aria-hidden="true">
+      <defs>
+        <linearGradient id="fx-pine" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#3fb873" />
+          <stop offset="1" stopColor="#12613a" />
+        </linearGradient>
+      </defs>
+      <rect x="44" y="104" width="12" height="17" rx="2" fill="#7a4a2a" />
+      <path d="M50 58 L88 104 Q50 114 12 104Z" fill="url(#fx-pine)" />
+      <path d="M50 38 L79 81 Q50 90 21 81Z" fill="url(#fx-pine)" />
+      <path d="M50 16 L70 58 Q50 66 30 58Z" fill="url(#fx-pine)" />
+      <path d="M50 16 L57 31 Q50 36 43 31Z M21 81 Q50 90 79 81 L74 74 Q50 83 26 74Z M12 104 Q50 114 88 104 L82 97 Q50 106 18 97Z" fill="#fff" opacity=".8" />
+      {lights.map(([x, y, c], i) => (
+        <circle key={i} className="fx-bulb" cx={x} cy={y} r="3.4" fill={c} style={{ animationDelay: `${-(i % 4) * 0.6}s` }} />
+      ))}
+      <path className="fx-star" d="M50 2 L53.6 11 L63 11.6 L55.8 17.6 L58.2 27 L50 21.8 L41.8 27 L44.2 17.6 L37 11.6 L46.4 11Z" fill="#ffd84d" />
+    </svg>
+  );
+}
+
+function Snowflake() {
+  return (
+    <svg viewBox="0 0 40 40" aria-hidden="true">
+      <g stroke="#fff" strokeWidth="3" strokeLinecap="round" fill="none">
+        {[0, 60, 120, 180, 240, 300].map((a) => (
+          <path key={a} d="M20 20 V4 M20 10 L15 5 M20 10 L25 5" transform={`rotate(${a} 20 20)`} />
+        ))}
+      </g>
+    </svg>
+  );
+}
+
 /** Depth: far pieces are small, blurred, slow; near ones larger and sharper. */
 function depth(r: (a: number, b: number) => number) {
   const z = r(0, 1);
@@ -196,6 +231,13 @@ function scene(key: FestivalKey, daysLeft = 14): ReactNode[] {
     for (let i = 0; i < 8; i++) {
       const d = depth(r);
       piece(i, "fx-up fx-drop", { left: `${r(4, 92)}%`, "--d": `${r(7, 11) * d.speed}s`, "--delay": `${-r(0, 11)}s`, "--sway": u(r(-25, 25)), "--s": d.scale, "--o": d.opacity, filter: `blur(${d.blur * 0.5}px)` }, <Drop />);
+    }
+  }
+  if (key === "xmas") {
+    piece(0, "fx-tree", {}, <XmasTree />);
+    for (let i = 0; i < 11; i++) {
+      const d = depth(r);
+      piece(i, "fx-down fx-snow", { left: `${r(4, 94)}%`, "--d": `${r(9, 14) * d.speed}s`, "--delay": `${-r(0, 14)}s`, "--sway": u(r(-40, 40)), "--s": d.scale, "--o": d.opacity, filter: `blur(${d.blur * 0.5}px)` }, <Snowflake />);
     }
   }
   if (key === "newyear") {

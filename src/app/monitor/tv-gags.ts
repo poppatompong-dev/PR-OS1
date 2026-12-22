@@ -10,6 +10,7 @@
 // scaled to the screen.
 
 import gsap from "gsap";
+import { castDir } from "@/lib/monitor/cast";
 
 export const GAG_COUNT = 12;
 export const GAG_HOME_TIME = 3; // จูงกลับบ้าน
@@ -18,11 +19,11 @@ const TEAM_IDS = { cook: "00000000-0000-0000-0000-000000000503", pang: "00000000
 const POSES = ["stand", "walkA", "walkB", "runA", "runB", "wave", "up"];
 const JPOSES = ["standE", "standAngry", "walkA", "walkB", "chaseA", "chaseB", "pullA", "pullB", "trayA", "trayB"];
 const set = (base, ps) => Object.fromEntries(ps.map((p) => [p, `${base}/${p}.webp`]));
-const EAR = set(`/cast/${EARTH_ID}`, [...POSES, "runA-shock", "runB-shock", "stand-shock", "stand-sad", "stand-cry", "stand-shout"]);
+const EAR = set(castDir(EARTH_ID), [...POSES, "runA-shock", "runB-shock", "stand-shock", "stand-sad", "stand-cry", "stand-shout"]);
 // Faces that fit the moment (owner 4 Nov: "หน้ายิ้มตลอด") — fleeing = shock, caught = sad, etc.
 const RUN_A = EAR["runA-shock"], RUN_B = EAR["runB-shock"];
 const JIT = set("/cast/jit", JPOSES);
-const TEAM = Object.fromEntries(Object.entries(TEAM_IDS).map(([k, id]) => [k, set(`/cast/${id}`, POSES)]));
+const TEAM = Object.fromEntries(Object.entries(TEAM_IDS).map(([k, id]) => [k, set(castDir(id), POSES)]));
 const TIF = "/cast/jit/tiffin.webp";
 const JFACE = "/cast/jit/face.webp";
 

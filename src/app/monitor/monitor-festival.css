@@ -65,6 +65,17 @@
 .fx-balloon svg { animation: fx-bob 4s ease-in-out infinite; }
 .fx-drop { width: calc(18 * var(--u) * var(--s)); }
 
+/* ---------- คริสต์มาส (22 ธ.ค. 2569): ต้นสนไฟกะพริบ + หิมะบาง ๆ ในเวทีหัวจอ ---------- */
+.fx-tree { left: 0; bottom: 0; width: calc(98 * var(--u)); }
+.fx-tree svg { filter: drop-shadow(0 0 calc(12 * var(--u)) rgba(255, 216, 77, .35)); }
+.fx-bulb { animation: fx-bulb 2.4s ease-in-out infinite; }
+@keyframes fx-bulb { 50% { opacity: .35; } }
+.fx-star { transform-box: fill-box; transform-origin: 50% 50%; animation: fx-star 3s ease-in-out infinite; }
+@keyframes fx-star { 50% { transform: scale(1.16); } }
+.fx-snow { width: calc(20 * var(--u) * var(--s)); }
+.fx-tint--xmas { background: linear-gradient(180deg, rgba(200, 30, 45, .15), rgba(20, 120, 70, .07) 24%, transparent 40%); }
+.bm--fest-xmas .hm-ticker { background: linear-gradient(90deg, rgba(150, 20, 34, .72), rgba(18, 96, 58, .72)); border-color: rgba(255, 216, 120, .4); }
+
 /* ---------- โทนสีทั้งจอ (จาง ๆ ด้านบน) ---------- */
 .fx-tint--loy { background: radial-gradient(calc(900 * var(--u)) calc(260 * var(--u)) at 45% 0%, rgba(255, 220, 150, .10), transparent 70%); }
 .fx-tint--cny { background: linear-gradient(180deg, rgba(215, 38, 46, .16), transparent 30%); }

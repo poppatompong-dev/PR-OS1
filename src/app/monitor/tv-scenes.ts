@@ -11,7 +11,7 @@
 
 import gsap from "gsap";
 import { MALE_IDS } from "@/lib/monitor/catchphrases";
-import { stepTime } from "@/lib/monitor/cast";
+import { castDir, stepTime } from "@/lib/monitor/cast";
 import { CAR_SVG } from "./tv-gags";
 
 export const SCENE_EARTH = "00000000-0000-0000-0000-000000000502";
@@ -30,6 +30,8 @@ export const SCENES = [
   { key: "J", kind: "joke" }, // มุกจากตู้ส่งมุก (หรือมุกสำรอง) — R = [คนเล่า, คนฟัง…]
   { key: "FL1", kind: "fest", fest: ["loy", "loycd"], n: 2 }, // ลอยกระทง ขอพร งานด่วนลอยกลับ
   { key: "FL2", kind: "fest", fest: ["loy", "loycd"], earth: true }, // ลอยกระทง เงาป้าจิตร
+  { key: "FX1", kind: "fest", fest: ["xmas"], earth: true }, // คริสต์มาส เลื่อนซานต้าแจกของขวัญ — R = [พี่เอิร์ธ, กวาง, คนรับ, คนรับ]
+  { key: "FX2", kind: "fest", fest: ["xmas"], all: true }, // คริสต์มาส ทั้งทีมร้องเพลงกลางหิมะ
   { key: "FN1", kind: "fest", fest: ["newyear"], n: 3 }, // ของขวัญปีใหม่
   { key: "FN2", kind: "fest", fest: ["newyear", "cny"], all: true }, // นับถอยหลัง พลุ
   { key: "FS1", kind: "fest", fest: ["songkran"], n: 2 }, // สงกรานต์
@@ -83,7 +85,7 @@ export const BADGE_TEXT = {
 const POSES = ["stand", "walkA", "walkB", "runA", "runB", "wave", "up"];
 const EMOS = ["", "-angry", "-shout", "-sad", "-cry", "-shock"];
 const JIT = ["standE", "standAngry", "walkA", "walkB", "trayA", "trayB", "tiffin"];
-const url = (who, pose) => (who === "jit" ? `/cast/jit/${pose}.webp` : `/cast/${who}/${pose}.webp`);
+const url = (who, pose) => (who === "jit" ? `/cast/jit/${pose}.webp` : `${castDir(who)}/${pose}.webp`);
 
 /** Warm the cache for these people's faces (all moods) before a scene starts. */
 export function preloadScene(ids) {
@@ -128,6 +130,8 @@ const E=id=>MALE_IDS.has(id)?'ครับ':'ค่ะ';
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const KT=`<svg viewBox="0 0 96 76"><ellipse cx="48" cy="62" rx="44" ry="12" fill="#6fbf5a" stroke="#1b1024" stroke-width="4"/><path d="M14 58 Q20 30 32 52 Q38 22 48 50 Q58 22 64 52 Q76 30 82 58Z" fill="#ff8fb3" stroke="#1b1024" stroke-width="4" stroke-linejoin="round"/><rect x="45" y="18" width="6" height="26" fill="#fff6d6" stroke="#1b1024" stroke-width="3"/><path d="M48 4 Q54 12 48 18 Q42 12 48 4Z" fill="#ffd36b" stroke="#1b1024" stroke-width="2"/></svg>`;
 function river(){const r=el('river');gsap.set(r,{x:0,y:FLOOR-40});return r}
+const SLEIGH=`<svg viewBox="0 0 360 200"><path d="M20 178 H300 Q344 178 344 140" fill="none" stroke="#f2c244" stroke-width="10" stroke-linecap="round"/><path d="M80 150 V178 M240 150 V178" stroke="#f2c244" stroke-width="9"/><path d="M14 40 Q30 34 38 54 Q46 88 90 88 H200 Q252 88 262 52 Q270 26 296 34 Q306 120 262 152 H72 Q18 146 14 40Z" fill="#c81e2d" stroke="#1b1024" stroke-width="6" stroke-linejoin="round"/><path d="M34 112 Q150 132 284 106" fill="none" stroke="#f2c244" stroke-width="7"/><path d="M10 40 Q26 24 42 44 M264 50 Q276 20 300 32" stroke="#fff" stroke-width="14" fill="none" stroke-linecap="round"/></svg>`;
+function snow(t,dur,n=34){tl.call(()=>{for(let i=0;i<n;i++){const s=el('flake');const z=8+Math.random()*14;s.style.width=s.style.height=z+'px';gsap.fromTo(s,{x:Math.random()*W,y:FLOOR-SH-380-Math.random()*120,opacity:0},{y:FLOOR-6,x:`+=${(Math.random()-.5)*160}`,duration:2.4+Math.random()*2,delay:Math.random()*Math.max(.1,dur-3),ease:'none',onComplete:()=>s.remove()});gsap.to(s,{opacity:.9,duration:.4,delay:.3+Math.random()*Math.max(.1,dur-3)})}},null,t)}
 function confetti(t,n=40,x0=W*.5,y0=FLOOR-SH){tl.call(()=>{const C=['#ff5d8a','#ffd36b','#7fd3ff','#9b7bff','#7fe0a0'];for(let i=0;i<n;i++){const c=el('conf');c.style.background=C[i%C.length];gsap.fromTo(c,{x:x0,y:y0,opacity:1,rotation:0},{x:x0+(Math.random()-.5)*900,y:y0-150-Math.random()*250,rotation:Math.random()*720,duration:.7,ease:'power2.out',onComplete:()=>{gsap.to(c,{y:FLOOR,rotation:'+=360',opacity:0,duration:1.4+Math.random(),ease:'power1.in',onComplete:()=>c.remove()})}})}},null,t)}
 function firework(x,y,t,color){tl.call(()=>{for(let i=0;i<18;i++){const s=el('spark');s.style.background=color;const a=i/18*Math.PI*2;gsap.fromTo(s,{x,y,opacity:1,scale:1},{x:x+Math.cos(a)*170,y:y+Math.sin(a)*170+30,opacity:0,scale:.4,duration:1.1,ease:'power2.out',onComplete:()=>s.remove()})}},null,t)}
 function title(txt,t,dur=1.6){const b=el('ttl',txt);gsap.set(b,{x:W*.5,xPercent:-50,y:Math.max(30,FLOOR-SH-250)});tl.fromTo(b,{opacity:0,scale:.6},{opacity:1,scale:1,duration:.3,ease:'back.out(2)'},t).to(b,{opacity:0,duration:.3},t+dur);return b}
@@ -281,6 +285,23 @@ const SC=[
  tl.call(()=>show(e,'stand-shock'),null,5.4);drop(e,5.5);hide(w,5.6);tl.to(e,{x:'+=6',duration:.05,yoyo:true,repeat:12},5.6);
  pop(fix,6.3);tl.to(sh,{opacity:0,x:'+=300',duration:.8},7.6);hearts(e,7.8,6);tl.call(()=>show(e,'wave'),null,7.8);
  hide(fix,9.0);tl.to([e,riv,k],{opacity:0,duration:.5},9.4);},
+// ---------- FX1 คริสต์มาส เลื่อนซานต้าแจกของขวัญ ----------
+()=>{const a=sprite(R[2],'stand',W*.60),b=sprite(R[3],'stand',W*.74),sl=el('sleigh',SLEIGH),e=sprite(R[0],'sit',-260),rope=el('rope'),d=sprite(R[1],'runA',-40);st.insertBefore(e,sl);
+ const g1=el('emo','🎁'),g2=el('emo','🎁'),ho=bubble('โฮ่ โฮ่ โฮ่~ 🎅','sm'),yay=bubble(`ขอบคุณ${E(R[2])}ซานต้า 😍`,'sm');
+ [g1,g2].forEach(g=>{g.style.fontSize='84px'});gsap.set([a,b],{opacity:0});gsap.set(e,{opacity:1});
+ follow(e,d,-330,-42);follow(sl,d,-520,-196);follow(rope,d,-190,-110);follow(ho,d,-420,-SH-120);follow(yay,a,-120,-SH-190);
+ snow(0,8);tl.to([a,b],{opacity:1,duration:.4},0).to([sl,rope],{opacity:1,duration:.2},0);
+ tl.call(()=>{cyc(d,'runA','runB',.12);show(a,'wave');show(b,'wave')},null,.2).to(d,{x:W*.42,duration:2.4,ease:'power1.out'},.2).call(()=>{stopCyc();show(d,'stand');show(e,'wave')},null,2.6);
+ pop(ho,2.7);
+ [[g1,a,W*.60,3.4],[g2,b,W*.74,3.8]].forEach(([g,s,x,t])=>{tl.set(g,{x:W*.25,y:FLOOR-SH-20},t).to(g,{opacity:1,duration:.1},t).to(g,{x:x-42,duration:.9,ease:'none'},t).to(g,{y:FLOOR-SH-240,duration:.45,ease:'power2.out'},t).to(g,{y:FLOOR-SH-56,duration:.45,ease:'power2.in'},t+.45).call(()=>show(s,'up'),null,t+.7)});
+ hide(ho,4.6);pop(yay,4.9);confetti(4.9,26,W*.67,FLOOR-SH);tl.to([a,b,g1,g2],{y:'-=26',duration:.2,yoyo:true,repeat:5},5.0);hide(yay,6.6);
+ tl.call(()=>cyc(d,'runA','runB',.1),null,6.7).to([a,b,g1,g2],{opacity:0,duration:.4},6.7).to(d,{x:W+640,duration:1.9,ease:'power2.in'},6.8);},
+// ---------- FX2 คริสต์มาส ทั้งทีมร้องเพลงกลางหิมะ ----------
+()=>{const n=R.length,step=Math.min(W*.108,W*.86/Math.max(n,1)),X=i=>W*.5+(i-(n-1)/2)*step;const ss=R.map((w,i)=>sprite(w,'stand',X(i)));gsap.set(ss,{opacity:0});
+ snow(0,8.5,46);tl.to(ss,{opacity:1,duration:.3,stagger:.06},0);title(data.greet||'Merry Christmas 🎄',1,3.5);
+ for(let i=0;i<10;i++){const t=1.2+i*.56;tl.call(()=>ss.forEach((s,k)=>show(s,(k+i)%2?'up':'wave')),null,t).to(ss,{rotation:i%2?5:-5,duration:.28,ease:'sine.inOut'},t).to(ss,{y:FLOOR-26,duration:.24,yoyo:true,repeat:1,ease:'power2.out'},t)}
+ tl.call(()=>{const N=['🎵','🔔','🎶','⭐'];for(let i=0;i<14;i++){const m=el('emo',N[i%4]);gsap.fromTo(m,{x:W*.15+Math.random()*W*.7,y:FLOOR-SH-60,opacity:1},{y:FLOOR-SH-240,x:`+=${(Math.random()-.5)*160}`,opacity:0,duration:1.6,delay:i*.36,onComplete:()=>m.remove()})}},null,1.4);
+ tl.to(ss,{rotation:0,duration:.2},7).to(ss,{opacity:0,duration:.5},7.8);},
 // ---------- FN1 ปีใหม่ ของขวัญกล่องใหญ่ ----------
 ()=>{const a=sprite(R[0],'walkA',-150),b=sprite(R[1],'stand',W*.56),c=R[2]?sprite(R[2],'stand',W*.68):null,gift=el('emo','🎁'),card=el('ucard','‼ งานด่วน 2 ม.ค.'),
   s1=bubble(`สวัสดีปีใหม่~ ของขวัญ 🎁`,'sm'),s2=bubble(`ว้าว!! ขอบคุณ${E(R[1])} 😍`,'sm'),s3=bubble(`ปีใหม่ก็ยังมีงาน… 😭`,'sm');

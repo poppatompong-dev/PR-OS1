@@ -375,6 +375,9 @@
 .tv-scene .river{width:1920px;height:46px;opacity:0;background:repeating-linear-gradient(90deg,rgba(90,170,255,.85) 0 40px,rgba(140,205,255,.85) 40px 80px);border-top:4px solid #1b1024;animation:tv-river 2s linear infinite}
 @keyframes tv-river{to{background-position:80px 0}}
 .tv-scene .kt{width:96px;height:76px;opacity:0}
+.tv-scene .sleigh{width:360px;height:200px;opacity:0}
+.tv-scene .rope{width:190px;height:26px;opacity:0;border-bottom:6px solid #f2c244;border-radius:0 0 50% 50%}
+.tv-scene .flake{border-radius:50%;background:#fff;opacity:0}
 .tv-scene .conf{width:14px;height:22px;border-radius:3px;opacity:0}
 .tv-scene .spark{width:16px;height:16px;border-radius:50%;opacity:0;box-shadow:0 0 14px 4px rgba(255,255,255,.6)}
 .tv-scene .ttl{padding:12px 26px;background:#1b1024;color:#ffd36b;border:5px solid #ffd36b;border-radius:18px;font-size:44px;font-weight:900;white-space:nowrap;opacity:0;box-shadow:6px 6px 0 rgba(0,0,0,.4)}

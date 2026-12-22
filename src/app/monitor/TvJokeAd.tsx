@@ -90,7 +90,6 @@ export function fanPose(mode: CrowdMode, beat: number, k: number, late: number):
   return { pose: "up", say: cheer };
 }
 
-const fanSrc = (id: string, p: string) => `/cast/${id}/${p}.webp`;
 const FAN_IMGS = ["sit", "up", "runA", "runB", "stand-shock"] as const;
 
 function Crowd({ ids, mode, beat, late }: { ids: string[]; mode: CrowdMode; beat: number; late: number }) {
@@ -104,7 +103,7 @@ function Crowd({ ids, mode, beat, late }: { ids: string[]; mode: CrowdMode; beat
             <div className="tv-jad-fanbody">
               {FAN_IMGS.map((p) => (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={p} className={`f-${p}`} src={fanSrc(id, p)} alt="" />
+                <img key={p} className={`f-${p}`} src={castUrl(id, p)} alt="" />
               ))}
             </div>
           </div>
@@ -172,7 +171,7 @@ export function TvJokeAd({ jokes, still, events, team, off }: { jokes: AdJoke[];
       html.dataset.tvShow = "1";
       // warm the cheerers' sprites before the punch line
       for (const id of pickCrowd(r.team.filter((x) => CAST_IDS.includes(x) && !r.off.has(x)), j.personId, n).ids) {
-        for (const p of FAN_IMGS) { const im = new Image(); im.src = fanSrc(id, p); }
+        for (const p of FAN_IMGS) { const im = new Image(); im.src = castUrl(id, p); }
       }
       setShow({ j, look, n, pv: preview });
       setLeft(JOKE_AD_SECONDS);

@@ -3,6 +3,8 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { castUrl, castDir, CAST_IDS, CAST_POSES } from "@/lib/monitor/cast";
+import { existsSync } from "node:fs";
 import { childrensDay, festivalFor, isFestivalKey, previewFestival } from "@/lib/monitor/festivals";
 
 test("windows by date", () => {
@@ -40,4 +42,22 @@ test("ลอยกระทง countdown: 3–16 Nov, moon grows", () => {
   assert.equal(a?.chip, "🌙 อีก 21 วัน ลอยกระทง (24 พ.ย.)");
   assert.equal(festivalFor("2026-11-16")?.daysLeft, 8);
   assert.equal(festivalFor("2026-11-17")?.key, "loy");
+});
+
+test("คริสต์มาส 19–25 Dec, then ปีใหม่", () => {
+  assert.equal(festivalFor("2026-12-18"), null);
+  assert.equal(festivalFor("2026-12-19")?.key, "xmas");
+  assert.equal(festivalFor("2026-12-25")?.key, "xmas");
+  assert.equal(festivalFor("2026-12-26")?.key, "newyear");
+  assert.equal(previewFestival("xmas").key, "xmas");
+});
+
+test("Christmas outfits: every frame exists; other festivals keep each person's own look", () => {
+  const MOODS = ["", "-angry", "-shout", "-sad", "-cry", "-shock"];
+  for (const id of CAST_IDS) {
+    assert.equal(castDir(id, "?fest=newyear"), `/cast/${id}`);
+    const dir = castDir(id, "?fest=xmas");
+    for (const p of CAST_POSES) for (const m of p === "sit" ? [""] : MOODS) assert.ok(existsSync(`public${dir}/${p}${m}.webp`), `${dir}/${p}${m}`);
+  }
+  assert.match(castUrl(CAST_IDS[0], "sit"), /\/sit\.webp$/);
 });

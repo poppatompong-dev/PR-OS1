@@ -8,7 +8,7 @@
 //   ลอยกระทง  2569 = 24 พ.ย. (PPTV)
 //   ตรุษจีนปากน้ำโพ 2570 = งาน 30 ม.ค.–10 ก.พ. (แนวหน้า: แห่กลางคืน 8 ก.พ., กลางวัน 9 ก.พ.)
 
-export type FestivalKey = "loycd" | "loy" | "father" | "newyear" | "child" | "cny" | "songkran" | "mother";
+export type FestivalKey = "loycd" | "loy" | "father" | "xmas" | "newyear" | "child" | "cny" | "songkran" | "mother";
 
 /** daysLeft: only for the ลอยกระทง countdown (the moon grows as it nears 0). */
 export type Festival = { key: FestivalKey; chip: string; daysLeft?: number };
@@ -24,6 +24,7 @@ const DATED: Range[] = [
 /** Same days every year (month-day, inclusive; may wrap the new year). */
 const YEARLY: Array<{ key: FestivalKey; from: string; to: string; chip: (beYear: number) => string }> = [
   { key: "father", from: "12-01", to: "12-05", chip: () => "💛 5 ธันวาคม วันพ่อแห่งชาติ" },
+  { key: "xmas", from: "12-19", to: "12-25", chip: () => "🎄 สุขสันต์วันคริสต์มาส 25 ธันวาคม" }, // 22 Dec 2026; the team dresses up too (lib/monitor/cast.ts)
   { key: "newyear", from: "12-26", to: "01-03", chip: (be) => `🎆 สวัสดีปีใหม่ ${be}` },
   { key: "songkran", from: "04-10", to: "04-16", chip: () => "💦 สุขสันต์วันสงกรานต์" },
   { key: "mother", from: "08-06", to: "08-12", chip: () => "🤍 12 สิงหาคม วันแม่แห่งชาติ" },
@@ -42,7 +43,7 @@ function addDays(iso: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-const KEYS: FestivalKey[] = ["loycd", "loy", "father", "newyear", "child", "cny", "songkran", "mother"];
+const KEYS: FestivalKey[] = ["loycd", "loy", "father", "xmas", "newyear", "child", "cny", "songkran", "mother"];
 export const isFestivalKey = (v: string | undefined): v is FestivalKey => KEYS.includes(v as FestivalKey);
 
 /** Whole days from a to b (ISO dates). */
@@ -86,6 +87,7 @@ export function previewFestival(key: FestivalKey): Festival {
     loycd: "2026-11-10",
     loy: "2026-11-24",
     father: "2026-12-05",
+    xmas: "2026-12-25",
     newyear: "2026-12-31",
     child: childrensDay(2027),
     cny: "2027-02-06",

@@ -52,6 +52,7 @@ const GAG_CAR_LIVE = true;
 const TEAM_FOR_GAG = ["00000000-0000-0000-0000-000000000503", "00000000-0000-0000-0000-000000000505", "00000000-0000-0000-0000-000000000504"];
 const PAI = "00000000-0000-0000-0000-000000000501";
 const HEAD = "774174ff-e0cc-4bc5-922e-13fd1b05750d"; // คุณสมัชชา — ผู้กำกับกองถ่าย
+const AE = "1b378ad3-73a3-461c-985e-b1d52189dbee"; // พี่เอ๋ — กวางเรนเดียร์ในชุดคริสต์มาส
 const NAT = "00000000-0000-0000-0000-000000000504"; // นัท — ลุคนางเงือก
 /** ซิตคอมออฟฟิศ ปชส. skits K1–K9 (owner, 12 Nov 2026: "ฝึกทำแก็กตลกไว้"): the ones listed here
  *  share the anime-scene slot (owner the same day: "ได้ทั้งหมด"). New skits start as previews
@@ -345,9 +346,17 @@ export function TvCast({ still, people, off, events = [], festival = null, away 
         const react = SENIOR.has(teller) || Math.random() < 0.65 ? "laugh" : "flat";
         return { i, roles: [teller, ...ears], data: { setup: j.setup, punch: j.punch, name: j.name, react } };
       }
+      if (s.key === "FX1") {
+        // เลื่อนซานต้า: พี่เอิร์ธ drives, พี่เอ๋ (the reindeer) pulls, two friends catch the presents
+        const deer = cast.includes(AE) ? AE : (pick(1, (id) => id !== EARTH_ID && notPai(id)) ?? [])[0];
+        const kids = pick(2, (id) => id !== EARTH_ID && id !== deer && notPai(id));
+        if (!deer || !kids) return null;
+        bump(deer === AE ? [EARTH_ID, AE] : [EARTH_ID]);
+        return { i, roles: [EARTH_ID, deer, ...kids], data: {} };
+      }
       if (s.fest && s.all) {
         const f = festRef.current?.key;
-        const greet = f === "cny" ? "ซินเจียยู่อี่ ซินนี้ฮวดไช้ 🧧" : `สวัสดีปีใหม่ ${(festRef.current?.chip.match(/\d{4}/) ?? [String(new Date().getFullYear() + 544)])[0]} 🎆`;
+        const greet = f === "xmas" || s.fest.includes("xmas") ? "Merry Christmas 🎄" : f === "cny" ? "ซินเจียยู่อี่ ซินนี้ฮวดไช้ 🧧" : `สวัสดีปีใหม่ ${(festRef.current?.chip.match(/\d{4}/) ?? [String(new Date().getFullYear() + 544)])[0]} 🎆`;
         bump(cast);
         return { i, roles: shuffle(cast), data: { greet } };
       }
@@ -476,7 +485,7 @@ export function TvCast({ still, people, off, events = [], festival = null, away 
             <div className="tv-rest-one" key={id}>
               <span className="tv-rest-sign">🏖 ลา</span>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/cast/${id}/sit.webp`} alt="" />
+              <img src={castUrl(id, "sit")} alt="" />
             </div>
           ))}
         </div>
