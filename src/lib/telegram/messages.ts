@@ -13,6 +13,7 @@ import { esc, type TgButton, type TgMessage } from "@/lib/telegram/api";
 import { callName, shortName } from "@/lib/names";
 import { jobIcon } from "@/lib/events/job-icon";
 import { pointButton, pointNavUrl } from "@/lib/maps";
+import { festiveMorning } from "@/lib/notifications/festive";
 
 /** The job type at a glance, e.g. 🚴 for a cycling event. */
 const ic = (e: { title: string; icon?: string | null }) => jobIcon(e.title, e.icon).emoji;
@@ -189,11 +190,13 @@ function mark(t: TaskItem) {
   return t.acknowledged ? "✅" : t.unavailable ? "⛔" : "⏳";
 }
 
-export function tgDailySummary(personName: string, today: TaskItem[], tomorrow: TaskItem[]): TgMessage {
+/** dateIso (today) turns on the Christmas greeting on its days; left out = the everyday greeting. */
+export function tgDailySummary(personName: string, today: TaskItem[], tomorrow: TaskItem[], dateIso = ""): TgMessage {
   const pending = [...today, ...tomorrow].filter((t) => !t.acknowledged && !t.unavailable).length;
   const day = (ts: TaskItem[]) => ts.map((t) => `${mark(t)} <b>${t.event.startTime}</b> ${ic(t.event)} ${esc(t.event.title)}\n      📍 ${esc(t.event.locationName)} · 👤 ${esc(t.roleName)}`);
   const first = today[0] ?? tomorrow[0];
-  const lines = [`☀️ อรุณสวัสดิ์ครับ ${esc(first ? titleFor(first.personId, personName) : callName(personName))}`];
+  const who = first ? titleFor(first.personId, personName) : callName(personName);
+  const lines = festiveMorning(dateIso, who, today.length) ?? [`☀️ อรุณสวัสดิ์ครับ ${esc(who)}`];
   if (today.length) lines.push("", `📌 <b>วันนี้</b> · ${esc(dayShort(today[0].event.eventDate))}`, ...day(today));
   if (tomorrow.length) lines.push("", `🗓 <b>พรุ่งนี้</b> · ${esc(dayShort(tomorrow[0].event.eventDate))}`, ...day(tomorrow));
   lines.push("", pending > 0 ? `⏳ ยังไม่รับทราบ ${pending} งาน → กด "${COMMANDS.mine}"` : "✅ รับทราบครบแล้ว ขอบคุณครับ 🙏");

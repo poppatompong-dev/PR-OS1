@@ -451,7 +451,7 @@ async function sendDailySummaries(
     const todays = mine.filter((t) => t.event.eventDate === today);
     const tomorrows = mine.filter((t) => t.event.eventDate === tomorrow);
     const res = tgChat
-      ? await sendTelegram(tgChat, tgDailySummary(mine[0].personName, todays, tomorrows))
+      ? await sendTelegram(tgChat, tgDailySummary(mine[0].personName, todays, tomorrows, today))
       : await pushMessages(lineUserId!, [dailySummaryMessage(mine[0].personName, todays, tomorrows)]);
     if (res.ok) {
       if (!tgChat) quota.record("daily_summary");
@@ -619,7 +619,7 @@ async function runLocked(
     .delete()
     .like("run_key", "rl:%")
     .lt("created_at", new Date(Date.now() - 24 * 3600 * 1000).toISOString());
-  for (const prefix of ["webhook:%", "tgu:%", "daily:%", "admin17:%", "nobody:%"]) {
+  for (const prefix of ["webhook:%", "tgu:%", "daily:%", "admin17:%", "nobody:%", "fest:%"]) {
     await admin.from("notification_runs").delete().like("run_key", prefix).lt("created_at", weekAgo);
   }
 
