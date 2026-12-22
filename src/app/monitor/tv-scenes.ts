@@ -32,6 +32,7 @@ export const SCENES = [
   { key: "FL2", kind: "fest", fest: ["loy", "loycd"], earth: true }, // ลอยกระทง เงาป้าจิตร
   { key: "FX1", kind: "fest", fest: ["xmas"], earth: true }, // คริสต์มาส เลื่อนซานต้าแจกของขวัญ — R = [พี่เอิร์ธ, กวาง, คนรับ, คนรับ]
   { key: "FX2", kind: "fest", fest: ["xmas"], all: true }, // คริสต์มาส ทั้งทีมร้องเพลงกลางหิมะ
+  { key: "FX3", kind: "fest", fest: ["xmas"], n: 2 }, // คริสต์มาส ปาหิมะ
   { key: "FN1", kind: "fest", fest: ["newyear"], n: 3 }, // ของขวัญปีใหม่
   { key: "FN2", kind: "fest", fest: ["newyear", "cny"], all: true }, // นับถอยหลัง พลุ
   { key: "FS1", kind: "fest", fest: ["songkran"], n: 2 }, // สงกรานต์
@@ -302,6 +303,17 @@ const SC=[
  for(let i=0;i<10;i++){const t=1.2+i*.56;tl.call(()=>ss.forEach((s,k)=>show(s,(k+i)%2?'up':'wave')),null,t).to(ss,{rotation:i%2?5:-5,duration:.28,ease:'sine.inOut'},t).to(ss,{y:FLOOR-26,duration:.24,yoyo:true,repeat:1,ease:'power2.out'},t)}
  tl.call(()=>{const N=['🎵','🔔','🎶','⭐'];for(let i=0;i<14;i++){const m=el('emo',N[i%4]);gsap.fromTo(m,{x:W*.15+Math.random()*W*.7,y:FLOOR-SH-60,opacity:1},{y:FLOOR-SH-240,x:`+=${(Math.random()-.5)*160}`,opacity:0,duration:1.6,delay:i*.36,onComplete:()=>m.remove()})}},null,1.4);
  tl.to(ss,{rotation:0,duration:.2},7).to(ss,{opacity:0,duration:.5},7.8);},
+// ---------- FX3 คริสต์มาส ปาหิมะ ----------
+()=>{const a=sprite(R[0],'stand',W*.34),b=sprite(R[1],'stand',W*.66),s1=bubble('รับลูกนี้ไป~ ❄️','sm'),s2=bubble(`เอาคืน${E(R[1])}!!`,'sm'),s3=bubble('ยอมแล้ว~ 😂','sm');
+ gsap.set([a,b],{opacity:0});gsap.set(b,{scaleX:-1});follow(s1,a,-60,-SH-110);follow(s2,b,-120,-SH-110);follow(s3,a,-60,-SH-110);
+ const ball=(from,to,t,big=1)=>{const c=el('flake');c.style.width=c.style.height=46*big+'px';const d=to>from?1:-1;
+  tl.set(c,{x:from+d*70,y:FLOOR-SH*.8,opacity:1},t).to(c,{x:to-d*10,duration:.6,ease:'none'},t).to(c,{y:FLOOR-SH*1.05,duration:.3,ease:'power2.out'},t).to(c,{y:FLOOR-SH*.62,duration:.3,ease:'power2.in'},t+.3).set(c,{opacity:0},t+.6);
+  tl.call(()=>{for(let i=0;i<12;i++){const p=el('flake');p.style.width=p.style.height=8+Math.random()*12*big+'px';const g=Math.random()*Math.PI*2;gsap.fromTo(p,{x:to,y:FLOOR-SH*.62,opacity:1},{x:to+Math.cos(g)*120*big,y:FLOOR-SH*.62+Math.sin(g)*90*big+40,opacity:0,duration:.7,ease:'power2.out',onComplete:()=>p.remove()})}},null,t+.6)};
+ snow(0,8);tl.to([a,b],{opacity:1,duration:.4},0);pop(s1,.6);tl.call(()=>show(a,'up'),null,1.0);ball(W*.34,W*.66,1.3);
+ tl.call(()=>{show(a,'wave');show(b,'stand-shock')},null,1.9).to(b,{x:'+=26',duration:.1,yoyo:true,repeat:1},1.9);hide(s1,2.2);
+ pop(s2,2.6);tl.call(()=>show(b,'up'),null,2.9);[3.1,3.5,3.9].forEach(t=>ball(W*.66,W*.34,t));tl.call(()=>show(a,'stand-shock'),null,3.7);hide(s2,4.3);
+ ball(W*.66,W*.34,4.9,2.4);tl.to(a,{rotation:-12,duration:.12,yoyo:true,repeat:1},5.5);pop(s3,5.8);tl.call(()=>{show(a,'wave');show(b,'wave')},null,5.9);hearts(a,6,5,'❄️');hearts(b,6.1,5,'😂');
+ hide(s3,7.8);tl.to([a,b],{opacity:0,duration:.5},8);},
 // ---------- FN1 ปีใหม่ ของขวัญกล่องใหญ่ ----------
 ()=>{const a=sprite(R[0],'walkA',-150),b=sprite(R[1],'stand',W*.56),c=R[2]?sprite(R[2],'stand',W*.68):null,gift=el('emo','🎁'),card=el('ucard','‼ งานด่วน 2 ม.ค.'),
   s1=bubble(`สวัสดีปีใหม่~ ของขวัญ 🎁`,'sm'),s2=bubble(`ว้าว!! ขอบคุณ${E(R[1])} 😍`,'sm'),s3=bubble(`ปีใหม่ก็ยังมีงาน… 😭`,'sm');

@@ -138,6 +138,56 @@ function XmasTree() {
   );
 }
 
+/** The other ornaments that take turns with the tree in the header (owner, 22 Dec 2026: more, none alike). */
+const XMAS_ORNAMENTS: ReactNode[] = [
+  <svg key="snowman" viewBox="0 0 100 124" aria-hidden="true">
+    <circle cx="50" cy="90" r="30" fill="#f4f9ff" /><circle cx="50" cy="48" r="21" fill="#fff" />
+    <path d="M22 84 L6 66 M78 84 L94 68" stroke="#8a5a34" strokeWidth="4" strokeLinecap="round" />
+    <rect x="35" y="8" width="30" height="22" rx="2" fill="#2d3046" /><rect x="35" y="22" width="30" height="7" fill="#d62839" /><rect x="26" y="28" width="48" height="6" rx="3" fill="#2d3046" />
+    <circle cx="42" cy="45" r="2.8" fill="#2d3046" /><circle cx="58" cy="45" r="2.8" fill="#2d3046" /><path d="M50 50 L66 54 L50 56Z" fill="#ff9a3d" />
+    <path d="M33 64 Q50 74 67 64 L68 71 Q50 81 32 71Z M58 72 L66 94 L57 96 L52 74Z" fill="#1f9e8f" />
+    <circle cx="50" cy="88" r="3" fill="#2d3046" /><circle cx="50" cy="101" r="3" fill="#2d3046" />
+  </svg>,
+  <svg key="house" viewBox="0 0 100 124" aria-hidden="true">
+    <rect x="20" y="62" width="60" height="54" rx="4" fill="#c67a3c" /><path d="M50 20 L94 68 H6Z" fill="#a85f2b" />
+    <path d="M50 20 L94 68 L88 74 Q82 64 76 74 Q70 64 64 74 Q57 64 50 74 Q43 64 36 74 Q30 64 24 74 Q18 64 12 74 L6 68Z" fill="#fff" />
+    <rect x="68" y="24" width="10" height="22" fill="#a85f2b" /><path d="M65 26 Q73 18 81 26Z" fill="#fff" />
+    <path d="M41 116 V96 Q50 84 59 96 V116Z" fill="#d62839" /><circle cx="55" cy="105" r="1.8" fill="#ffd84d" />
+    <rect x="25" y="82" width="12" height="12" rx="2" fill="#ffe9a8" className="fx-bulb" /><rect x="63" y="82" width="12" height="12" rx="2" fill="#ffe9a8" className="fx-bulb" />
+    <circle cx="50" cy="48" r="5" fill="#3fb873" /><circle cx="36" cy="57" r="3.4" fill="#ff8ad8" /><circle cx="64" cy="57" r="3.4" fill="#ffd36b" />
+  </svg>,
+  <svg key="gifts" viewBox="0 0 100 124" aria-hidden="true">
+    <rect x="6" y="74" width="48" height="42" rx="3" fill="#d62839" /><rect x="26" y="74" width="8" height="42" fill="#ffd84d" />
+    <rect x="52" y="84" width="42" height="32" rx="3" fill="#2f7fd6" /><path d="M52 96 H94 V103 H52Z" fill="#fff" />
+    <rect x="26" y="40" width="46" height="35" rx="3" fill="#1f9e63" /><rect x="45" y="40" width="8" height="35" fill="#ff8ad8" />
+    <path d="M49 40 Q30 14 26 30 Q25 40 49 40 Q68 14 72 30 Q73 40 49 40Z" fill="#ff8ad8" /><circle cx="49" cy="39" r="4" fill="#d6549f" />
+  </svg>,
+  <svg key="bells" viewBox="0 0 100 124" aria-hidden="true">
+    <g className="fx-ring"><path d="M36 40 Q14 46 14 86 L8 96 H62 L56 86 Q58 46 36 40Z" fill="#f2c244" transform="rotate(14 36 40)" /><circle cx="22" cy="99" r="6" fill="#b87f1e" /></g>
+    <g className="fx-ring"><path d="M64 40 Q42 46 44 86 L38 96 H92 L86 86 Q86 46 64 40Z" fill="#ffd96b" transform="rotate(-14 64 40)" /><circle cx="79" cy="99" r="6" fill="#b87f1e" /></g>
+    <path d="M50 34 Q26 10 20 28 Q18 42 50 36 Q74 10 80 28 Q82 42 50 36Z M46 38 L34 60 L44 56 L48 40Z M54 38 L66 60 L56 56 L52 40Z" fill="#d62839" /><circle cx="50" cy="35" r="6" fill="#a3182a" />
+  </svg>,
+  <svg key="wreath" viewBox="0 0 100 124" aria-hidden="true">
+    <circle cx="50" cy="62" r="34" fill="none" stroke="#1c7a48" strokeWidth="19" /><circle cx="50" cy="62" r="34" fill="none" stroke="#3fb873" strokeWidth="13" strokeDasharray="7 5" />
+    {[20, 65, 110, 155, 200, 245, 290, 335].map((a, i) => <circle key={a} className="fx-bulb" cx={50 + 34 * Math.cos((a * Math.PI) / 180)} cy={62 + 34 * Math.sin((a * Math.PI) / 180)} r="4" fill={i % 2 ? "#ffd84d" : "#ff5d6c"} style={{ animationDelay: `${-(i % 4) * 0.6}s` }} />)}
+    <path d="M50 96 Q26 78 24 96 Q26 112 50 99 Q74 112 76 96 Q74 78 50 96Z M46 100 L38 122 L50 114 L62 122 L54 100Z" fill="#d62839" />
+  </svg>,
+];
+
+/** A string of small lights along the top edge of the screen. */
+function LightString() {
+  const c = ["#ff5d6c", "#ffd84d", "#5fe39a", "#6ec6ff", "#ff8ad8"];
+  return (
+    <svg className="fx-lights" viewBox="0 0 1920 34" preserveAspectRatio="none" aria-hidden="true">
+      <path d={`M0 2 ${Array.from({ length: 12 }, (_, i) => `Q${i * 160 + 80} 26 ${(i + 1) * 160} 2`).join(" ")}`} stroke="#2c6b48" strokeWidth="2.5" fill="none" />
+      {Array.from({ length: 48 }, (_, i) => {
+        const t = ((i % 4) + 0.5) / 4;
+        return <ellipse key={i} className="fx-bulb" cx={(Math.floor(i / 4) + t) * 160} cy={2 + 48 * t * (1 - t) + 6} rx="4.5" ry="6.5" fill={c[i % 5]} style={{ animationDelay: `${-(i % 4) * 0.6}s` }} />;
+      })}
+    </svg>
+  );
+}
+
 function Snowflake() {
   return (
     <svg viewBox="0 0 40 40" aria-hidden="true">
@@ -234,7 +284,7 @@ function scene(key: FestivalKey, daysLeft = 14): ReactNode[] {
     }
   }
   if (key === "xmas") {
-    piece(0, "fx-tree", {}, <XmasTree />);
+    [<XmasTree key="tree" />, ...XMAS_ORNAMENTS].forEach((o, i, all) => piece(i, "fx-tree", { "--delay": `${(i - all.length) * 12}s` }, o));
     for (let i = 0; i < 11; i++) {
       const d = depth(r);
       piece(i, "fx-down fx-snow", { left: `${r(4, 94)}%`, "--d": `${r(9, 14) * d.speed}s`, "--delay": `${-r(0, 14)}s`, "--sway": u(r(-40, 40)), "--s": d.scale, "--o": d.opacity, filter: `blur(${d.blur * 0.5}px)` }, <Snowflake />);
@@ -274,5 +324,5 @@ export function FestivalStage({ festival, still, daysLeft }: { festival: Festiva
 /** A soft colour wash over the whole screen (behind everything). */
 export function FestivalLayer({ festival }: { festival: FestivalKey | null }) {
   if (!festival) return null;
-  return <div className={`fest fx-tint--${festival}`} aria-hidden="true" />;
+  return <div className={`fest fx-tint--${festival}`} aria-hidden="true">{festival === "xmas" ? <LightString /> : null}</div>;
 }

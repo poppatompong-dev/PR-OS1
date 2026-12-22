@@ -76,6 +76,22 @@
 .fx-tint--xmas { background: linear-gradient(180deg, rgba(200, 30, 45, .15), rgba(20, 120, 70, .07) 24%, transparent 40%); }
 .bm--fest-xmas .hm-ticker { background: linear-gradient(90deg, rgba(150, 20, 34, .72), rgba(18, 96, 58, .72)); border-color: rgba(255, 216, 120, .4); }
 
+/* 22 ธ.ค. รอบสอง (owner: "เพิ่มให้มากขึ้น และไม่ซ้ำกัน"): ของหัวจอ 6 แบบผลัดกันทีละชิ้น · ไฟระย้าขอบบน · ของแขวนการ์ดละแบบ */
+.fx-tree { opacity: 0; animation: fx-turn 72s linear infinite; animation-delay: var(--delay); }
+@keyframes fx-turn { 0% { opacity: 0; } 1.2% { opacity: 1; } 15.6% { opacity: 1; } 16.8%, 100% { opacity: 0; } }
+.fest--still .fx-tree, .fest--still .fx-tree * { animation: none !important; }
+.fest--still .fx-tree:first-child { opacity: 1; }
+.fx-ring { transform-box: fill-box; transform-origin: 50% 0; animation: fx-swing 1.6s ease-in-out infinite alternate; }
+.fx-lights { position: absolute; left: 0; top: 0; width: 100%; height: calc(26 * var(--u)); opacity: .85; }
+.hm--still .fx-lights *, .hm--lite .fx-lights * { animation: none !important; }
+.bm--fest-xmas .bm-day { position: relative; overflow: visible; }
+.bm--fest-xmas .bm-day::before { content: ""; position: absolute; left: calc(-14 * var(--u)); top: calc(-8 * var(--u)); width: calc(38 * var(--u)); height: calc(46 * var(--u)); background: center / contain no-repeat; transform: rotate(-8deg); z-index: 2; pointer-events: none; }
+.bm--fest-xmas .bm-day:nth-child(4n+1)::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 48'%3E%3Cpath d='M20 0V14' stroke='%23ffd84d' stroke-width='2'/%3E%3Ccircle cx='20' cy='29' r='14' fill='%23d62839'/%3E%3Cpath d='M6 28Q20 36 34 28' stroke='%23ffd84d' stroke-width='3' fill='none'/%3E%3C/svg%3E"); }
+.bm--fest-xmas .bm-day:nth-child(4n+2)::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 48'%3E%3Cpath d='M20 0V10' stroke='%23ffd84d' stroke-width='2'/%3E%3Cpath d='M20 9L24.700 22L38 22.500L27.500 31L31 44L20 36.500L9 44L12.500 31L2 22.500L15.300 22Z' fill='%23ffd84d'/%3E%3C/svg%3E"); }
+.bm--fest-xmas .bm-day:nth-child(4n+3)::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 48'%3E%3Cpath d='M14 46V18Q14 6 23 6Q32 6 32 18' stroke='%23fff' stroke-width='7' fill='none' stroke-linecap='round'/%3E%3Cpath d='M14 46V18Q14 6 23 6Q32 6 32 18' stroke='%23e0304a' stroke-width='7' fill='none' stroke-dasharray='6 6'/%3E%3C/svg%3E"); }
+.bm--fest-xmas .bm-day:nth-child(4n+4)::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 48'%3E%3Cpath d='M12 4H28V26Q38 28 37 36Q36 42 26 42H16Q10 42 11 34Z' fill='%231f9e63'/%3E%3Crect x='9' y='2' width='22' height='10' rx='4' fill='%23fff'/%3E%3C/svg%3E"); }
+@media (prefers-reduced-motion: reduce) { .bm-fest-stage .fx-tree { opacity: 0; } .bm-fest-stage .fx-tree:first-child { opacity: 1; } .fx-lights * { animation: none !important; } }
+
 /* ---------- โทนสีทั้งจอ (จาง ๆ ด้านบน) ---------- */
 .fx-tint--loy { background: radial-gradient(calc(900 * var(--u)) calc(260 * var(--u)) at 45% 0%, rgba(255, 220, 150, .10), transparent 70%); }
 .fx-tint--cny { background: linear-gradient(180deg, rgba(215, 38, 46, .16), transparent 30%); }
