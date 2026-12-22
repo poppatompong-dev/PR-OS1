@@ -20,7 +20,7 @@ export const CAST_IDS: string[] = [
   "774174ff-e0cc-4bc5-922e-13fd1b05750d", // คุณสมัชชา (หัวหน้าฝ่ายฯ) — ผู้กำกับกองถ่าย, 12 Nov 2026: team body + drawn head (scripts/looks/director.py)
 ];
 
-/** Who has a Christmas outfit in public/cast-xmas (scripts/looks/xmas_team.py). แข is not here:
+/** Who has a Christmas outfit in public/cast-xmas-v2 (scripts/looks/xmas_team.py). แข is not here:
  *  the look she chose on 27 Nov (public/cast) is already a Christmas one. */
 const XMAS_IDS = new Set(CAST_IDS.filter((id) => id !== "00000000-0000-0000-0000-000000000506"));
 
@@ -29,7 +29,7 @@ const XMAS_IDS = new Set(CAST_IDS.filter((id) => id !== "00000000-0000-0000-0000
 export function castDir(id: string, search = typeof window === "undefined" ? "" : window.location.search): string {
   const asked = new URLSearchParams(search).get("fest") ?? undefined;
   const fest = isFestivalKey(asked) ? asked : festivalFor(bangkokNow().iso)?.key;
-  return fest === "xmas" && XMAS_IDS.has(id) ? `/cast-xmas/${id}` : `/cast/${id}`;
+  return fest === "xmas" && XMAS_IDS.has(id) ? `/cast-xmas-v2/${id}` : `/cast/${id}`;
 }
 
 /** pose may carry a mood: "stand-shock", "runA-cry"… */
