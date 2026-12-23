@@ -33,6 +33,7 @@ import type { ShowcaseItem } from "@/lib/monitor/showcase";
 import { FestivalLayer, FestivalStage } from "./FestivalLayer";
 import { TvJokeAd, type AdJoke } from "./TvJokeAd";
 import { TvDayEdge } from "./TvDayEdge";
+import { TvYearRecap } from "./TvYearRecap";
 import { festivalFor, isFestivalKey, previewFestival } from "@/lib/monitor/festivals";
 import "./monitor-board.css";
 
@@ -584,6 +585,7 @@ export function BoardMonitor({ linkable = false, staticMode = false, theme = "a"
       {welcome ? <WelcomeShow welcome={welcome} still={staticMode} off={team.off} team={castPeople} /> : null}
       <TvJokeAd jokes={adJokes} still={staticMode} events={events} team={castPeople} off={team.off} />
       <TvDayEdge events={events} still={staticMode} team={castPeople} off={team.off} />
+      <TvYearRecap events={events} still={staticMode} team={castPeople} off={team.off} />
     </div>
   );
 }

@@ -1,0 +1,61 @@
+/* ย้อนดูปีนี้ของทีม (23 Dec 2026) — transitions only: .hm--lite stops every looping animation. */
+.bm > .tv-rc, .tv-rc { position: fixed !important; inset: 0; width: 100vw; height: 100vh; z-index: 47 !important; margin: 0; pointer-events: none; overflow: hidden; opacity: 0; transition: opacity .8s ease; color: #fff; background: radial-gradient(ellipse at 50% 112%, #7b4a86 0, #38265f 38%, #17173d 78%); --u: min(calc(100vw / 1920), calc(100vh / 1080)); --gold: #ffd36b; }
+.tv-rc.is-on { opacity: 1; }
+.tv-rc h2, .tv-rc h3, .tv-rc p, .tv-rc ul, .tv-rc blockquote { margin: 0; padding: 0; }
+.tv-rc-sc { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: calc(90 * var(--u)) calc(110 * var(--u)); text-align: center; opacity: 0; visibility: hidden; transition: opacity .7s ease, visibility 0s .7s; }
+.tv-rc-sc.is-cur { opacity: 1; visibility: visible; transition: opacity .7s ease .25s, visibility 0s; }
+.tv-rc h2 { font-size: calc(140 * var(--u)); font-weight: 900; line-height: 1.5; color: var(--gold); }
+.tv-rc h3 { font-size: calc(68 * var(--u)); font-weight: 800; line-height: 1.35; }
+.tv-rc-kick { font-size: calc(40 * var(--u)); font-weight: 700; opacity: .85; }
+.tv-rc-span { font-size: calc(46 * var(--u)); font-weight: 700; margin-top: calc(10 * var(--u)) !important; }
+
+.tv-rc-crew { position: absolute; left: 0; right: 0; bottom: calc(70 * var(--u)); display: flex; justify-content: center; align-items: flex-end; }
+.tv-rc-crew img { height: calc(430 * var(--u)); width: auto; margin: 0 calc(-20 * var(--u)); opacity: 0; transform: translateY(35%); transition: opacity .5s ease, transform .7s cubic-bezier(.3, 1.5, .5, 1); }
+.is-cur .tv-rc-crew img { opacity: 1; transform: none; }
+
+.tv-rc-sc--2, .tv-rc-sc--4 { justify-content: center; }
+.tv-rc-hero { display: flex; align-items: baseline; gap: calc(30 * var(--u)); color: var(--gold); }
+.tv-rc-hero b { font-size: calc(340 * var(--u)); font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tv-rc-hero span { font-size: calc(110 * var(--u)); font-weight: 800; }
+.tv-rc-trio { display: flex; gap: calc(120 * var(--u)); margin-top: calc(30 * var(--u)); }
+.tv-rc-trio div { display: grid; gap: calc(4 * var(--u)); }
+.tv-rc-trio b { font-size: calc(120 * var(--u)); font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tv-rc-trio span { font-size: calc(42 * var(--u)); font-weight: 700; opacity: .9; }
+
+.tv-rc-sc--3 { flex-direction: row; align-items: flex-start; padding-top: calc(130 * var(--u)); justify-content: center; gap: calc(120 * var(--u)); text-align: left; }
+.tv-rc-col { width: calc(780 * var(--u)); }
+.tv-rc-bars { display: flex; align-items: flex-end; gap: calc(50 * var(--u)); height: calc(600 * var(--u)); margin-top: calc(20 * var(--u)); text-align: center; }
+.tv-rc-bars div { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+.tv-rc-bars b { font-size: calc(72 * var(--u)); font-weight: 900; line-height: 1.2; }
+.tv-rc-bars i { display: block; height: calc(430 * var(--h) * var(--u)); min-height: calc(6 * var(--u)); background: var(--gold); border-radius: calc(14 * var(--u)) calc(14 * var(--u)) 0 0; transform: scaleY(0); transform-origin: bottom; transition: transform 1s cubic-bezier(.2, .8, .3, 1); }
+.is-cur .tv-rc-bars i { transform: none; }
+.tv-rc-bars span { font-size: calc(44 * var(--u)); font-weight: 700; padding-top: calc(10 * var(--u)); border-top: calc(3 * var(--u)) solid rgba(255, 255, 255, .5); }
+.tv-rc-bars.is-year { gap: calc(12 * var(--u)); }
+.tv-rc-bars.is-year b { font-size: calc(40 * var(--u)); }
+.tv-rc-bars.is-year span { font-size: calc(26 * var(--u)); }
+.tv-rc-note { font-size: calc(32 * var(--u)); opacity: .85; margin-top: calc(14 * var(--u)) !important; }
+.tv-rc ul { list-style: none; margin-top: calc(20 * var(--u)); }
+.tv-rc li { display: flex; align-items: center; gap: calc(26 * var(--u)); padding: calc(20 * var(--u)) 0; font-size: calc(50 * var(--u)); font-weight: 700; border-bottom: calc(2 * var(--u)) solid rgba(255, 255, 255, .22); opacity: 0; transform: translateX(calc(40 * var(--u))); transition: opacity .5s ease, transform .5s ease; }
+.is-cur li { opacity: 1; transform: none; }
+.tv-rc li em, .tv-rc-moments em { font-style: normal; }
+.tv-rc li span { flex: 1; white-space: nowrap; }
+.tv-rc li b { font-size: calc(62 * var(--u)); font-weight: 900; color: var(--gold); }
+
+.tv-rc-moments { display: grid; grid-template-columns: repeat(2, calc(760 * var(--u))); gap: calc(56 * var(--u)) calc(70 * var(--u)); margin-top: calc(70 * var(--u)); text-align: left; }
+.tv-rc-moments.is-1 { grid-template-columns: calc(760 * var(--u)); }
+.tv-rc-moments div { display: grid; grid-template-columns: calc(130 * var(--u)) 1fr; align-items: center; opacity: 0; transform: translateY(calc(40 * var(--u))); transition: opacity .6s ease, transform .6s ease; }
+.is-cur .tv-rc-moments div { opacity: 1; transform: none; }
+.tv-rc-moments em { grid-row: span 2; font-size: calc(96 * var(--u)); }
+.tv-rc-moments b { font-size: calc(130 * var(--u)); font-weight: 900; line-height: 1.1; color: var(--gold); }
+.tv-rc-moments span { font-size: calc(46 * var(--u)); font-weight: 700; }
+
+.tv-rc-sc--5 { padding-top: calc(70 * var(--u)); }
+.tv-rc-sc--5 h2 { font-size: calc(120 * var(--u)); }
+.tv-rc blockquote { font-size: calc(54 * var(--u)); font-weight: 700; line-height: 1.5; }
+.tv-rc blockquote footer { margin-top: calc(12 * var(--u)); font-size: calc(40 * var(--u)); font-weight: 700; color: var(--gold); }
+.tv-rc-sc--5 .tv-rc-crew img { height: calc(400 * var(--u)); }
+
+.tv-rc-dots { position: absolute; left: 0; right: 0; bottom: calc(26 * var(--u)); display: flex; justify-content: center; gap: calc(14 * var(--u)); }
+.tv-rc-dots i { width: calc(14 * var(--u)); height: calc(14 * var(--u)); border-radius: 50%; background: rgba(255, 255, 255, .3); }
+.tv-rc-dots i.is-on { background: var(--gold); }
+.tv-rc-tag { position: absolute; right: calc(30 * var(--u)); top: calc(24 * var(--u)); padding: calc(6 * var(--u)) calc(20 * var(--u)); border-radius: calc(10 * var(--u)); background: rgba(0, 0, 0, .45); font-size: calc(28 * var(--u)); font-weight: 700; }
