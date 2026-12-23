@@ -14,6 +14,7 @@ import { sendContestReport } from "@/lib/monitor/contest-report";
 import { runHeadDuties } from "@/lib/notifications/head-brief";
 import { runLeaveNotices } from "@/lib/telegram/leave-flow";
 import { runFestiveNotes } from "@/lib/notifications/festive";
+import { runWishInvites } from "@/lib/telegram/wishes";
 
 // One run can push the 07:00 summaries one by one; give it room (Vercel Hobby allows up to 60 s).
 export const maxDuration = 60;
@@ -38,7 +39,9 @@ export async function POST(request: NextRequest) {
     const leaves = await runLeaveNotices(createAdminClient()).catch(() => 0);
     // ข้อความเทศกาล: ขอบคุณตอนปิดงาน + ส่งท้ายปี, by date (22 Dec 2026).
     const festive = await runFestiveNotes(createAdminClient()).catch(() => 0);
-    return NextResponse.json({ ok: true, ...summary, badges, released, contest, head, leaves, festive });
+    // กำแพงคำอวยพรปีใหม่: one invitation per person before it opens (23 Dec 2026).
+    const wishes = await runWishInvites(createAdminClient()).catch(() => 0);
+    return NextResponse.json({ ok: true, ...summary, badges, released, contest, head, leaves, festive, wishes });
   } catch (err) {
     return NextResponse.json(
       { ok: false, error: err instanceof Error ? err.message : "unknown error" },

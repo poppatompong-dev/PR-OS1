@@ -13,6 +13,7 @@ import { isTelegramConfigured } from "@/lib/env";
 import { claimRun, releaseRun } from "@/lib/line/data";
 import { leaveOn, loadLeaves } from "@/lib/leaves";
 import { festivalFor } from "@/lib/monitor/festivals";
+import { lastWorkday } from "@/lib/monitor/wish-wall";
 import { officeOpen } from "@/lib/notifications/office-hours";
 import { loadPrefs, wants } from "@/lib/notifications/prefs";
 import { esc, sendTelegram, type TgMessage } from "@/lib/telegram/api";
@@ -52,13 +53,6 @@ export function farewellDue(now: Date): boolean {
   const { date, minutes } = bangkok(now);
   if (!officeOpen(now)) return false;
   return date === lastWorkday(date.slice(0, 4)) && minutes >= FAREWELL_FROM_MIN;
-}
-
-/** 30 Dec, or the Friday before it when that is a weekend. */
-function lastWorkday(year: string): string {
-  const d = new Date(`${year}-12-30T00:00:00Z`);
-  while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() - 1);
-  return d.toISOString().slice(0, 10);
 }
 
 export const FAREWELL: TgMessage = {

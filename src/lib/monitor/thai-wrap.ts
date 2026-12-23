@@ -40,7 +40,7 @@ function words(chunk: string): string[] {
 /** Pieces that must not break inside, in order; a break may come between any two. */
 export function thaiPieces(text: string): string[][] {
   return text
-    .split(/\s+/)
+    .split(/\s+(?![\sๆ])/) // "เฮง ๆ" stays together (23 Dec 2026)
     .filter(Boolean)
     .map((chunk) => (/[ก-๛]/.test(chunk) && [...chunk].length > SHORT ? words(chunk) : [chunk]));
 }

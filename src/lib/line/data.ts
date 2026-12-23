@@ -330,13 +330,15 @@ export async function takePendingReason(admin: SupabaseClient, lineUserId: strin
     .eq("line_user_id", lineUserId)
     .maybeSingle();
   if (!data) return null;
+  // Checking a job first must not lose the wait for a New Year wish (23 Dec 2026).
+  if (data.pending_action === "ny_wish") return null;
   await admin.from("line_chat_state").delete().eq("line_user_id", lineUserId);
   if (data.pending_action !== "unavailable_reason" || new Date(data.expires_at).getTime() < Date.now()) return null;
   return data.assignment_id;
 }
 
 /** Other one-step chat waits (e.g. "send your photo"); shares the reason table. */
-export async function setPendingAction(admin: SupabaseClient, chatKey: string, action: "avatar_photo" | "pulse_note" | "tv_joke" | "look_request" | "gag_idea", minutes = 15) {
+export async function setPendingAction(admin: SupabaseClient, chatKey: string, action: "avatar_photo" | "pulse_note" | "tv_joke" | "look_request" | "gag_idea" | "ny_wish", minutes = 15) {
   await admin.from("line_chat_state").upsert({
     line_user_id: chatKey,
     pending_action: action,
@@ -346,7 +348,7 @@ export async function setPendingAction(admin: SupabaseClient, chatKey: string, a
 }
 
 /** True (and cleared) when this chat was waiting for `action`. */
-export async function takePendingAction(admin: SupabaseClient, chatKey: string, action: "avatar_photo" | "pulse_note" | "tv_joke" | "look_request" | "gag_idea"): Promise<boolean> {
+export async function takePendingAction(admin: SupabaseClient, chatKey: string, action: "avatar_photo" | "pulse_note" | "tv_joke" | "look_request" | "gag_idea" | "ny_wish"): Promise<boolean> {
   const { data } = await admin
     .from("line_chat_state")
     .select("pending_action, expires_at")

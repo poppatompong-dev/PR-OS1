@@ -191,7 +191,7 @@ function mark(t: TaskItem) {
 }
 
 /** dateIso (today) turns on the Christmas greeting on its days; left out = the everyday greeting. */
-export function tgDailySummary(personName: string, today: TaskItem[], tomorrow: TaskItem[], dateIso = ""): TgMessage {
+export function tgDailySummary(personName: string, today: TaskItem[], tomorrow: TaskItem[], dateIso = "", extra: string | null = null): TgMessage {
   const pending = [...today, ...tomorrow].filter((t) => !t.acknowledged && !t.unavailable).length;
   const day = (ts: TaskItem[]) => ts.map((t) => `${mark(t)} <b>${t.event.startTime}</b> ${ic(t.event)} ${esc(t.event.title)}\n      📍 ${esc(t.event.locationName)} · 👤 ${esc(t.roleName)}`);
   const first = today[0] ?? tomorrow[0];
@@ -203,6 +203,7 @@ export function tgDailySummary(personName: string, today: TaskItem[], tomorrow: 
   // ทิปส่วนตัว 1 บรรทัด (5 Nov 2026): rides on this message, never a message of its own.
   const role = first ? roleKey(first.roleName) : null;
   if (role && first) lines.push(`💡 ${esc(dailyTip(role, first.event.eventDate))}`);
+  if (extra) lines.push(extra);
   return { text: lines.join("\n"), keyboard: KEYBOARD };
 }
 

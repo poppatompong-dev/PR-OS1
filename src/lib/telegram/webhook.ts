@@ -50,6 +50,8 @@ import { parseAdPick } from "@/lib/monitor/contest";
 import { buddyGotText, buddyLive, buddyOffText, buddyOnText, parseBuddyCommand, setBuddy } from "@/lib/telegram/buddy";
 import { Q_TAG, answerQuestion, forwardQuestion, holdNow, isChatter, jokeHintText, looksLikeJoke, looksLikeQuestion } from "@/lib/telegram/questions";
 import { TRIAL_STEPS, markTrial, trialDone } from "@/lib/trial";
+import { WISH_CB, WISH_CLOSED, WISH_WAIT_MIN, asksSomething, parseWishCommand, removeWish, submitWish, wishPrompt } from "@/lib/telegram/wishes";
+import { wishSeason } from "@/lib/monitor/wish-wall";
 import { JOKE_PROMPT, decideJoke, parseJokeCommand, submitJoke } from "@/lib/tv-jokes";
 import { REQ_STATUSES, REQ_STATUS_ICON, REQ_STATUS_TH, isAdminOf, setRequestStatus, tellAdminsRequest } from "@/lib/team-requests";
 import {
@@ -241,6 +243,13 @@ async function handleText(ctx: Ctx, chatId: number, raw: string, from?: { first_
     }
   }
 
+  // กำแพงคำอวยพร: the text after the prompt is the wish; a command, menu button or question is still itself.
+  if (!raw.startsWith("/") && !menuTap && !matchCommand(raw) && !asksSomething(raw) && parseWishCommand(raw) === null && (await takePendingAction(ctx.admin, stateKey(chatId), "ny_wish"))) {
+    const r = await submitWish(ctx.admin, person, raw);
+    if (!r.ok && wishSeason(todayInBangkok())) await setPendingAction(ctx.admin, stateKey(chatId), "ny_wish", WISH_WAIT_MIN);
+    return [r.message];
+  }
+
   const pendingAssignment = await takePendingReason(ctx.admin, stateKey(chatId));
   if (pendingAssignment && !raw.startsWith("/")) return finishUnavailable(ctx, person, pendingAssignment, raw);
 
@@ -256,6 +265,11 @@ async function handleText(ctx: Ctx, chatId: number, raw: string, from?: { first_
     if (joke) return [{ text: await submitJoke(ctx.admin, person, joke) }];
     await setPendingAction(ctx.admin, stateKey(chatId), "tv_joke", 10);
     return [{ text: JOKE_PROMPT }];
+  }
+  const wish = parseWishCommand(text);
+  if (wish !== null) {
+    if (wish) return [(await submitWish(ctx.admin, person, wish)).message];
+    return [await askWish(ctx, chatId)];
   }
   if (/^(🖼)?(รูปของฉัน|รูปฉัน|avatar|เปลี่ยนรูป)$/i.test(text.replace(/\s+/g, ""))) {
     const r = await markTrial(ctx.admin, person.id, "avatar").catch(() => null);
@@ -341,6 +355,14 @@ async function handleText(ctx: Ctx, chatId: number, raw: string, from?: { first_
     .insert({ entity_type: "person", entity_id: person.id, action: "bot_unknown", changed_by: null, summary: "บอทไม่เข้าใจข้อความ (Telegram)", new_values: { text: text.slice(0, 500) } })
     .then(() => undefined, () => undefined);
   return [{ text: didNotGetText(v.title, v.mom), keyboard: KEYBOARD }];
+}
+
+/** Ask for the New Year wish and wait for the next text. */
+async function askWish(ctx: Ctx, chatId: number): Promise<TgMessage> {
+  const season = wishSeason(todayInBangkok());
+  if (!season) return WISH_CLOSED;
+  await setPendingAction(ctx.admin, stateKey(chatId), "ny_wish", WISH_WAIT_MIN);
+  return wishPrompt(season);
 }
 
 /** คุยแบบพูดธรรมดา (5 Nov 2026) — keyword answers from lib/telegram/chat.ts. */
@@ -653,6 +675,18 @@ async function handleCallback(ctx: Ctx, q: NonNullable<TgUpdate["callback_query"
 
   if (p.a === "jk" && p.id) {
     const r = await decideJoke(ctx.admin, p.id, p.v === "1", person);
+    await answerCallback(q.id, r.toast);
+    if (r.done && messageId) await editTelegram(chatId, messageId, { text: r.done });
+    return;
+  }
+
+  if (p.a === WISH_CB && p.id) {
+    if (p.id === "new") {
+      await answerCallback(q.id);
+      await sendTelegram(chatId, await askWish(ctx, chatId));
+      return;
+    }
+    const r = await removeWish(ctx.admin, p.id, person);
     await answerCallback(q.id, r.toast);
     if (r.done && messageId) await editTelegram(chatId, messageId, { text: r.done });
     return;
