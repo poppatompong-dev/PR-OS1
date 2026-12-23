@@ -33,6 +33,8 @@ import type { ShowcaseItem } from "@/lib/monitor/showcase";
 import { FestivalLayer, FestivalStage } from "./FestivalLayer";
 import { TvJokeAd, type AdJoke } from "./TvJokeAd";
 import { TvDayEdge } from "./TvDayEdge";
+import { TvWishWall, useWishes } from "./TvWishWall";
+import { wishTicker } from "@/lib/monitor/wish-wall";
 import { festivalFor, isFestivalKey, previewFestival } from "@/lib/monitor/festivals";
 import "./monitor-board.css";
 
@@ -285,6 +287,8 @@ export function BoardMonitor({ linkable = false, staticMode = false, theme = "a"
 
   const today = clock?.iso ?? "";
   const now = clock?.minutes ?? 0;
+  // กำแพงคำอวยพรปีใหม่ (23 Dec 2026)
+  const wall = useWishes(today);
   const board = useMemo(() => (today ? buildBoard(events, today, now, { horizonDays: 60 }) : null), [events, today, now]);
 
   const ticker = useMemo(() => {
@@ -296,8 +300,9 @@ export function BoardMonitor({ linkable = false, staticMode = false, theme = "a"
     const changed = events
       .filter((e) => e.status !== "canceled" && e.hasChanges)
       .map((e) => `🔄 เปลี่ยนแปลง ${whenLabel(e.eventDate, e.startTime, today)} ${screenTitle(e)} — ตรวจสอบก่อนออกงาน`);
-    return [...said, ...canceled, ...changed, ...contestJokes, ...world];
-  }, [events, notes, today, world, contestJokes]);
+    const wish = wishTicker(today, wall.count);
+    return [...said, ...canceled, ...changed, ...(wish ? [wish] : []), ...contestJokes, ...world];
+  }, [events, notes, today, world, contestJokes, wall.count]);
 
   const link = (e: MonitorEvent) => (linkable ? openProps(e.id, e.title) : {});
   const personIdOf = (p: MonitorAssignee) => p.personId ?? team.ids[p.name];
@@ -579,6 +584,7 @@ export function BoardMonitor({ linkable = false, staticMode = false, theme = "a"
       ) : (
         <div className="hm-ticker hm-ticker--quiet bm-ticker">พิมพ์ &quot;ประกาศ ข้อความ&quot; ในแชทบอท เพื่อขึ้นประกาศที่นี่ · ไม่มีงานเปลี่ยนแปลงหรือยกเลิก</div>
       )}
+      <TvWishWall wishes={wall.wishes} still={staticMode} events={events} off={team.off} be={wall.be} />
       <TvCast still={calm} people={castPeople} off={team.off} events={events} festival={festival} away={awayNow} />
       {bday ? <BirthdayShow bday={bday} still={staticMode} off={team.off} team={castPeople} /> : null}
       {welcome ? <WelcomeShow welcome={welcome} still={staticMode} off={team.off} team={castPeople} /> : null}

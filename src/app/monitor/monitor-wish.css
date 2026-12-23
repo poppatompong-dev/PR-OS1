@@ -1,0 +1,22 @@
+/* กำแพงคำอวยพรปีใหม่ (23 Dec 2026). Only opacity and transform move, for the 1 GB TV box. */
+.bm > .tv-wish, .tv-wish { position: fixed !important; inset: 0; width: 100vw; height: 100vh; z-index: 46 !important; margin: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .8s ease; color: #fff; background: linear-gradient(#0b1440, #1c2a6b 62%, #3b3a86); --u: min(calc(100vw / 1920), calc(100vh / 1080)); }
+.tv-wish.is-on { opacity: 1; }
+.tv-wish .th-nb { white-space: nowrap; }
+.tv-wish-sky { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tv-wish-burst { opacity: .75; animation: tvWishBurst 1.4s ease-out both; }
+.tv-wish h2 { position: absolute; left: 0; right: 0; top: calc(44 * var(--u)); margin: 0; text-align: center; font-size: calc(76 * var(--u)); font-weight: 800; line-height: 1.3; }
+.tv-wish h2 b { color: #ffd36b; font-weight: 900; }
+.tv-wish-row { position: absolute; left: calc(70 * var(--u)); right: calc(70 * var(--u)); top: calc(190 * var(--u)); bottom: calc(36 * var(--u)); display: flex; justify-content: center; gap: calc(44 * var(--u)); }
+.tv-wish figure { flex: 1 1 0; min-width: 0; max-width: calc(760 * var(--u)); margin: 0; display: flex; flex-direction: column; align-items: center; opacity: 0; transform: translateY(calc(50 * var(--u))); transition: opacity .6s ease, transform .6s ease; }
+.tv-wish.is-on figure { opacity: 1; transform: none; }
+.tv-wish blockquote { position: relative; width: 100%; box-sizing: border-box; height: calc(300 * var(--u)); margin: 0; padding: calc(24 * var(--u)) calc(34 * var(--u)); display: flex; align-items: center; justify-content: center; text-align: center; background: #fffaf0; color: #1b2454; border-radius: calc(30 * var(--u)); font-weight: 700; line-height: 1.4; }
+.tv-wish blockquote::after { content: ""; position: absolute; left: 50%; bottom: calc(-34 * var(--u)); margin-left: calc(-22 * var(--u)); border: calc(22 * var(--u)) solid transparent; border-top-color: #fffaf0; border-bottom-width: calc(14 * var(--u)); }
+.tv-wish blockquote p { margin: 0; min-width: 0; text-wrap: balance; }
+.tv-wish .is-s { font-size: calc(54 * var(--u)); }
+.tv-wish .is-m { font-size: calc(46 * var(--u)); }
+.tv-wish .is-l { font-size: calc(38 * var(--u)); }
+.tv-wish-stand { flex: 1; min-height: 0; margin-top: calc(-24 * var(--u)); display: flex; align-items: flex-end; justify-content: center; }
+.tv-wish-me { height: calc(510 * var(--u)); width: auto; }
+.tv-wish-me.is-face { height: calc(260 * var(--u)); width: calc(260 * var(--u)); border-radius: 50%; object-fit: cover; background: #fff; }
+.tv-wish figcaption { margin-top: calc(8 * var(--u)); padding: calc(4 * var(--u)) calc(34 * var(--u)); border-radius: 99px; background: #ffd36b; color: #1b2454; font-size: calc(40 * var(--u)); font-weight: 800; line-height: 1.45; }
+@keyframes tvWishBurst { from { opacity: 0; transform: scale(.3); } to { opacity: .75; transform: none; } }

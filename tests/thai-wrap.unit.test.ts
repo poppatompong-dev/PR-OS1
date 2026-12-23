@@ -12,3 +12,8 @@ test("short phrases never break; compounds and prefixes stay whole", () => {
   assert.equal(flat("วางดอกไม้จันทน์ ช่วงที่ 2"), "วาง|ดอกไม้จันทน์ / ช่วงที่ / 2");
   assert.equal(flat("พิธีวางพวงมาลาเนื่องในวันปิยมหาราช"), "พิธี|วาง|พวงมาลา|เนื่อง|ใน|วัน|ปิยมหาราช");
 });
+
+test("ๆ after a space never starts a line", () => {
+  assert.deepEqual(thaiPieces("เฮง ๆ รวย ๆ ตลอดปี"), [["เฮง ๆ"], ["รวย ๆ"], ["ตลอดปี"]]);
+  assert.equal(thaiPieces("ขอให้ได้พักผ่อนเยอะ ๆ").at(-1)!.at(-1), "เยอะ ๆ");
+});
