@@ -99,20 +99,22 @@ test("chat: word and button answer only the one who asked, also while a wish is 
 });
 
 const HEAD = "774174ff-e0cc-4bc5-922e-13fd1b05750d";
-test("offered only in messages that go out anyway, never to someone who has a slip, nor to พี่เอิร์ธ and หัวหน้าฝ่าย even with fun on", async () => {
-  const db = fakeDb({ ...seed(), settings: [{ key: "notify_prefs", value: { [EARTH]: [], [HEAD]: [] } }] });
-  db.tables.people.push(person(HEAD, 5));
+const PAI = "00000000-0000-0000-0000-000000000501";
+test("offered only in messages that go out anyway, never to someone who has a slip, nor to the seniors even with fun on", async () => {
+  const db = fakeDb({ ...seed(), settings: [{ key: "notify_prefs", value: { [EARTH]: [], [HEAD]: [], [PAI]: [] } }] });
+  db.tables.people.push(person(HEAD, 5), person(PAI, 6));
   await drawFortune(db, "b", S);
   const f = captureFetch();
   try {
-    assert.equal(await runFestiveNotes(db, new Date("2026-12-30T15:00:00+07:00")), 4);
+    assert.equal(await runFestiveNotes(db, new Date("2026-12-30T15:00:00+07:00")), 2);
   } finally { f.restore(); }
   const markup = (chat: number) => JSON.stringify(f.calls.find((c) => c.body.chat_id === chat)?.body.reply_markup ?? null);
   assert.match(markup(1), /ft\|draw/);
-  for (const chat of [2, 4, 5]) assert.equal(markup(chat), "null");
+  assert.equal(markup(2), "null");
+  assert.deepEqual(f.calls.map((c) => c.body.chat_id), [1, 2]);
   const line = await fortuneReminder(db, "2027-01-04");
   assert.match(line("a")!, /เซียมซี/);
   assert.equal(line("b"), null);
-  for (const id of [EARTH, HEAD]) assert.equal(line(id), null);
+  for (const id of [EARTH, HEAD, PAI]) assert.equal(line(id), null);
   assert.equal((await fortuneReminder(db, "2027-01-05"))("a"), null);
 });

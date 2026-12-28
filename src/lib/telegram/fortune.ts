@@ -4,7 +4,7 @@
 //   · a button on the year-end farewell (last working day, 15:00)
 //   · one line in the 08:00 summary on the first working day of the year
 //   · the TV ticker
-// พี่เอิร์ธ and หัวหน้าฝ่าย are never offered it, even with "fun" switched on (owner, 28 Dec 2026).
+// The seniors (WORK_ONLY_IDS) are never offered it, even with "fun" switched on (owner, 28 Dec 2026).
 // Stored in notification_runs (no new table): run_key fortune:<พ.ศ.>:<person id>, detail { no }.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -12,7 +12,7 @@ import { todayInBangkok } from "@/lib/date";
 import { claimRun } from "@/lib/line/data";
 import { appUrl } from "@/lib/line/messages";
 import { FORTUNES, fortuneSeason, type FortuneSeason, type FortuneSlip } from "@/lib/monitor/fortune";
-import { DEFAULT_OFF, loadPrefs, wants } from "@/lib/notifications/prefs";
+import { WORK_ONLY_IDS, loadPrefs, wants } from "@/lib/notifications/prefs";
 import { esc, sendTelegram, type TgButton, type TgMessage } from "@/lib/telegram/api";
 
 export const FORTUNE_CB = "ft";
@@ -70,14 +70,12 @@ export async function sendFortune(admin: SupabaseClient, chatId: number, personI
   if (!res.ok) await sendTelegram(chatId, { text: msg.text });
 }
 
-const isSenior = (id: string): boolean => (DEFAULT_OFF[id] ?? []).includes("fun");
-
 /** Who may still be offered a slip in a message that goes out anyway: in season and not drawn yet. */
 export async function fortuneOffer(admin: SupabaseClient, today: string): Promise<(personId: string) => boolean> {
   const s = fortuneSeason(today);
   if (!s) return () => false;
   const have = await drawn(admin, s);
-  return (id) => !have.has(id) && !isSenior(id);
+  return (id) => !have.has(id) && !WORK_ONLY_IDS.has(id);
 }
 
 /** One line for the 08:00 summary on the first working day of the year; null for everyone else. */
