@@ -2,7 +2,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { countdownText, daysToNewYear, greetYear, nyCards, nyCrew, nyEveryMin, nyIndex, nyTicker } from "../src/lib/monitor/new-year";
+import { countdownText, daysToNewYear, greetYear, nyCards, nyCrew, nyEveryMin, nyIndex, nyTicker, offJoined, offStage, offText } from "../src/lib/monitor/new-year";
 
 
 test("greets the coming year in December and the new one in January", () => {
@@ -35,4 +35,26 @@ test("goes through every card, and everyone gets the same number of turns", () =
   const ids = ["a", "b", "c", "d", "e", "f", "g", "h", "i"];
   const seen = Array.from({ length: 9 }, (_, t) => nyCrew(ids, t, 4)).flat();
   for (const id of ids) assert.equal(seen.filter((x) => x === id).length, 4);
+});
+
+test("last working day: the header counts down to 16:30, other days it does not", () => {
+  assert.equal(offText("2026-12-30", 13 * 60 + 18), "เลิกงานใน 3 ชม. 12 นาที");
+  assert.equal(offText("2026-12-30", 14 * 60 + 30), "เลิกงานใน 2 ชม.");
+  assert.equal(offText("2026-12-30", 16 * 60 + 29), "เลิกงานใน 1 นาที");
+  assert.equal(offText("2026-12-30", 16 * 60 + 30), "หยุดปีใหม่แล้ว!");
+  assert.equal(offText("2026-12-30", 7 * 60), null);
+  assert.equal(offText("2026-12-29", 13 * 60), null);
+  assert.equal(offText("2026-12-31", 13 * 60), null);
+});
+
+test("the last minute: holds the screen first, counts, then the party ends by itself", () => {
+  const at = (s: number) => offStage(s * 1000);
+  assert.deepEqual([121, 120, 61, 60, 1, 0, -44, -45].map(at), ["idle", "hold", "hold", "count", "count", "party", "party", "over"]);
+});
+
+test("the team joins one by one and is complete for the last ten seconds", () => {
+  assert.equal(offJoined(60, 9), 1);
+  assert.equal(offJoined(35, 9), 5);
+  assert.equal(offJoined(10, 9), 9);
+  assert.equal(offJoined(0, 9), 9);
 });
