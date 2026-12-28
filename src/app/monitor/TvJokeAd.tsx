@@ -49,6 +49,13 @@ export function adIndex(nowMs: number, len: number, everyMin = JOKE_AD_EVERY_MIN
   return Math.floor(nowMs / (everyMin * 60_000)) % len;
 }
 
+export const JOKE_AD_MIN_ROTATION = 6;
+/** With only a few jokes left, the other slots stay empty (-1): one joke airs at most once an hour. */
+export function adSlot(nowMs: number, len: number): number {
+  const k = adIndex(nowMs, Math.max(len, JOKE_AD_MIN_ROTATION));
+  return k < len ? k : -1;
+}
+
 /** A job (not cancelled) starts within the next 30 min, Bangkok time. */
 export function jobSoon(events: Pick<MonitorEvent, "eventDate" | "startTime" | "status">[], nowMs: number, gapMin = JOB_GAP_MIN): boolean {
   return events.some((e) => {
@@ -165,7 +172,9 @@ export function TvJokeAd({ jokes, still, events, team, off }: { jokes: AdJoke[];
         if (jobSoon(r.events, Date.now())) return next(120);
       }
       if (html.dataset.tvShow) return next(30); // birthday / welcome has the screen
-      const j = r.list[preview ? r.idx++ % r.list.length : adIndex(Date.now(), r.list.length)];
+      const slot = preview ? r.idx++ % r.list.length : adSlot(Date.now(), r.list.length);
+      if (slot < 0) return next(JOKE_AD_EVERY_MIN * 60);
+      const j = r.list[slot];
       const n = r.n++;
       const look: JokeAdLook = prevLook ?? (q === "all" || JOKE_AD_LOOK === 0 ? (((n % 3) + 1) as JokeAdLook) : JOKE_AD_LOOK);
       html.dataset.tvShow = "1";

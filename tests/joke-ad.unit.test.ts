@@ -1,7 +1,7 @@
 // ช่วงโฆษณามุกเต็มจอ (12 Nov 2026).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { adHead, adIndex, adOrder, jobSoon } from "@/app/monitor/TvJokeAd";
+import { adHead, adIndex, adOrder, adSlot, jobSoon } from "@/app/monitor/TvJokeAd";
 
 test("ad order: contest numbers first, later jokes by time", () => {
   const out = adOrder([
@@ -53,4 +53,14 @@ test("adIndex: เลือกมุกตามช่วงเวลา รี�
   // same slot → same joke, whatever moment the page loaded
   assert.equal(adIndex(t0 + 1000, 15, 10), adIndex(t0 + 9 * 60_000, 15, 10));
   assert.equal(adIndex(t0, 0, 10), 0);
+});
+
+test("adSlot: มุกน้อย ขึ้นไม่เกินชั่วโมงละครั้งต่อมุก", () => {
+  const slot = 10 * 60_000;
+  const t0 = Date.parse("2026-12-28T03:00:00Z");
+  const hour = (len: number) => Array.from({ length: 6 }, (_, k) => adSlot(t0 + k * slot, len));
+  assert.equal(hour(1).filter((k) => k === 0).length, 1);
+  assert.equal(hour(1).filter((k) => k === -1).length, 5);
+  assert.ok(!Array.from({ length: 17 }, (_, k) => adSlot(t0 + k * slot, 17)).includes(-1));
+  assert.ok(hour(0).every((k) => k === -1));
 });

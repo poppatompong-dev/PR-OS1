@@ -11,7 +11,9 @@ import { esc, sendTelegram } from "@/lib/telegram/api";
 import { nickname } from "@/lib/monitor/nicknames";
 
 export const JOKE_MAX = 120;
-export const JOKE_DAYS = 120;
+/** A joke stays on the TV this many days after it was sent, then goes by itself (owner,
+ *  28 Dec 2026: the November ones are old). Nothing is deleted from audit_logs. */
+export const JOKE_DAYS = 30;
 
 /** "มุก ถาม…|ตอบ…" → the joke text; "มุก" alone → "" (ask for it); anything else → null. */
 export function parseJokeCommand(text: string): string | null {
@@ -105,13 +107,13 @@ export async function decideJoke(admin: SupabaseClient, jokeId: string, ok: bool
 
 export type TvJoke = { id: string; personId: string; name: string; setup: string; punch: string; at?: string; no?: number };
 
-/** Approved jokes of the last JOKE_DAYS days, newest first (public TV feed). */
+/** Approved jokes sent in the last JOKE_DAYS days, newest first (public TV feed). */
 export async function loadApprovedJokes(admin: SupabaseClient, now = new Date()): Promise<TvJoke[]> {
   const since = new Date(now.getTime() - JOKE_DAYS * 86_400_000).toISOString();
   const { data: oks } = await admin.from("audit_logs").select("entity_id").eq("action", "tv_joke_ok").gte("changed_at", since).limit(500);
   const ids = (oks ?? []).map((r: { entity_id: string }) => r.entity_id);
   if (!ids.length) return [];
-  const { data: rows } = await admin.from("audit_logs").select("id, entity_id, new_values, changed_at").in("id", ids).eq("action", "tv_joke").order("changed_at", { ascending: false });
+  const { data: rows } = await admin.from("audit_logs").select("id, entity_id, new_values, changed_at").in("id", ids).eq("action", "tv_joke").gte("changed_at", since).order("changed_at", { ascending: false });
   const people = await getPeopleByIds(admin, [...new Set((rows ?? []).map((r: { entity_id: string }) => r.entity_id))]);
   const nameOf = new Map(people.map((p) => [p.id, nickname(p.id, p.displayName)]));
   return (rows ?? []).map((r: { id: string; entity_id: string; new_values: { text?: string }; changed_at?: string }) => {
