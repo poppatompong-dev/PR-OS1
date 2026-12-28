@@ -33,8 +33,9 @@ import type { ShowcaseItem } from "@/lib/monitor/showcase";
 import { FestivalLayer, FestivalStage } from "./FestivalLayer";
 import { TvJokeAd, type AdJoke } from "./TvJokeAd";
 import { TvDayEdge } from "./TvDayEdge";
+import { TvOffWork } from "./TvOffWork";
 import { TvNewYear } from "./TvNewYear";
-import { countdownText, greetYear, nyTicker } from "@/lib/monitor/new-year";
+import { countdownText, greetYear, nyTicker, offText } from "@/lib/monitor/new-year";
 import { TvYearRecap } from "./TvYearRecap";
 import { TvWishWall, useWishes } from "./TvWishWall";
 import { fortuneTicker } from "@/lib/monitor/fortune";
@@ -302,6 +303,8 @@ export function BoardMonitor({ linkable = false, staticMode = false, theme = "a"
   const newYear = festival?.key === "newyear";
   const nyDay = !newYear ? "" : festivalFor(today)?.key === "newyear" ? today : `${today.slice(0, 4) || "2026"}-12-31`;
 
+  const nyPill = nyDay ? offText(nyDay, now) ?? countdownText(nyDay) : "";
+
   const ticker = useMemo(() => {
     if (!today) return [];
     const said = notes.map((n) => `📢 ${n.message}${n.authorName ? ` — ${shortName(n.authorName)}` : ""}`);
@@ -391,7 +394,7 @@ export function BoardMonitor({ linkable = false, staticMode = false, theme = "a"
         {newYear ? (
           <div className="bm-ny-title">
             <b>HAPPY NEW YEAR</b>
-            <span>สวัสดีปีใหม่ {greetYear(nyDay)}{countdownText(nyDay) ? <em>{countdownText(nyDay)}</em> : null}</span>
+            <span>สวัสดีปีใหม่ {greetYear(nyDay)}{nyPill ? <em>{nyPill}</em> : null}</span>
           </div>
         ) : (
           <TeamPulse still={calm} noFace={team.off} />
@@ -609,6 +612,7 @@ export function BoardMonitor({ linkable = false, staticMode = false, theme = "a"
       {welcome ? <WelcomeShow welcome={welcome} still={staticMode} off={team.off} team={castPeople} /> : null}
       <TvJokeAd jokes={adJokes} still={staticMode} events={events} team={castPeople} off={team.off} />
       <TvDayEdge events={events} still={staticMode} team={castPeople} off={team.off} />
+      <TvOffWork still={staticMode} events={events} team={castPeople} off={team.off} />
       <TvNewYear on={newYear} still={staticMode} events={events} team={castPeople} off={team.off} />
       <TvYearRecap events={events} still={staticMode} team={castPeople} off={team.off} />
     </div>

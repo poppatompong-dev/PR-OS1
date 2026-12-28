@@ -54,3 +54,41 @@ export function nyCrew(ids: string[], turn: number, n: number): string[] {
   if (ids.length <= n) return ids;
   return Array.from({ length: n }, (_, k) => ids[(turn * n + k) % ids.length]);
 }
+
+// นับถอยหลังสู่วันหยุด (28 Dec 2026): on the last working day the header counts down to 16:30;
+// the last minute fills the screen and ends in fireworks with the whole team.
+const OFF_FROM = 8 * 60;
+const OFF_AT = 16 * 60 + 30;
+export const OFF_COUNT_SEC = 60;
+export const OFF_PARTY_SEC = 45;
+
+export const isOffDay = (iso: string): boolean => iso === lastWorkday(iso.slice(0, 4));
+
+/** Header pill on the last working day: "เลิกงานใน 3 ชม. 12 นาที", then a goodbye; null at any other time. */
+export function offText(iso: string, minutes: number): string | null {
+  if (!isOffDay(iso) || minutes < OFF_FROM) return null;
+  const left = OFF_AT - minutes;
+  if (left <= 0) return "หยุดปีใหม่แล้ว!";
+  const h = Math.floor(left / 60);
+  const m = left % 60;
+  return `เลิกงานใน ${[h ? `${h} ชม.` : "", m ? `${m} นาที` : ""].filter(Boolean).join(" ")}`;
+}
+
+/** When work ends on this day, in ms. */
+export const offEndMs = (iso: string): number => Date.parse(`${iso}T16:30:00+07:00`);
+
+export type OffStage = "idle" | "hold" | "count" | "party" | "over";
+/** By the clock, so a TV that reloads joins in where the others are. "hold": keep other shows from starting. */
+export function offStage(leftMs: number, countSec = OFF_COUNT_SEC): OffStage {
+  const s = leftMs / 1000;
+  if (s > countSec + 60) return "idle";
+  if (s > countSec) return "hold";
+  if (s > 0) return "count";
+  return s > -OFF_PARTY_SEC ? "party" : "over";
+}
+
+/** How many of n people have joined in by now; everyone is there for the last ten seconds. */
+export function offJoined(leftSec: number, n: number, countSec = OFF_COUNT_SEC): number {
+  const span = Math.max(1, countSec - Math.min(10, countSec / 4));
+  return Math.max(0, Math.min(n, Math.floor(((countSec - leftSec) / span) * n) + 1));
+}
