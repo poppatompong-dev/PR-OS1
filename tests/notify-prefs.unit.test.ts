@@ -28,6 +28,16 @@ test("กดปิด/เปิด: ค่าที่ตั้งเองช�
   assert.equal(wants(p, HEAD, "report"), true);
 });
 
+test("ผู้ใหญ่ไม่ได้เรื่องบันเทิงเด็ดขาด แม้มีค่าเปิดไว้ในระบบ (28 Dec 2026)", () => {
+  for (const id of [HEAD, EARTH, "00000000-0000-0000-0000-000000000501"]) {
+    assert.equal(wants({ [id]: [] }, id, "fun"), false);
+    assert.equal(wants({ [id]: [] }, id, "urgent"), true);
+    assert.equal(wants({ [id]: [] }, id, "daily"), true);
+    assert.ok(!prefsMessage({ [id]: [] }, id, true).text.includes("คำขอลุค"));
+  }
+  assert.equal(wants({}, NAT, "fun"), true);
+});
+
 test("cleanPrefs ทิ้งค่าแปลกๆ", () => {
   assert.deepEqual(cleanPrefs({ a: ["fun", "x", "fun"], b: "no" }), { a: ["fun"] });
   assert.deepEqual(cleanPrefs(null), {});
@@ -37,7 +47,7 @@ test("cleanPrefs ทิ้งค่าแปลกๆ", () => {
 test("ปุ่ม: น้องเห็นแค่สรุปเช้าของตัวเอง · หัวหน้า/แอดมินเห็นครบ · callback สั้นกว่า 64 ไบต์", () => {
   assert.deepEqual(kindsFor(false), ["daily"]);
   const m = prefsMessage({}, HEAD, true);
-  assert.equal(m.buttons?.length, 5);
+  assert.equal(m.buttons?.length, 4); // no fun switch for the heads (28 Dec 2026)
   for (const row of m.buttons ?? []) for (const b of row) assert.ok(Buffer.byteLength(String((b as { callback_data?: string }).callback_data)) <= 64);
   assert.match(m.text, /🔕 🕓 รายงาน 16:00/);
   assert.match(m.text, /✅ 🌅 สรุปงานทีม 08:00/);

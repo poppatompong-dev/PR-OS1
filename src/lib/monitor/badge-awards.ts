@@ -7,6 +7,7 @@ import { officeOpen } from "@/lib/notifications/office-hours";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { BADGE_LABEL, loadBench, type BadgeKey } from "@/lib/monitor/badges";
 import { claimRun } from "@/lib/line/data";
+import { loadPrefs, wants } from "@/lib/notifications/prefs";
 import { esc, sendTelegram } from "@/lib/telegram/api";
 
 const WEEK = 7 * 24 * 3600_000;
@@ -34,6 +35,7 @@ export async function announceBadges(admin: SupabaseClient, todayIso: string, no
     .gte("changed_at", new Date(now - 45 * 24 * 3600_000).toISOString());
   const rows = (logs ?? []) as Array<{ entity_id: string; new_values: { month?: string; badges?: BadgeKey[] }; changed_at: string }>;
 
+  const prefs = await loadPrefs(admin);
   let sent = 0;
   for (const p of bench.people) {
     const had = new Set(rows.filter((r) => r.entity_id === p.personId && r.new_values?.month === bench.month).flatMap((r) => r.new_values?.badges ?? []));
@@ -42,8 +44,10 @@ export async function announceBadges(admin: SupabaseClient, todayIso: string, no
     const lastTold = Math.max(0, ...rows.filter((r) => r.entity_id === p.personId).map((r) => Date.parse(r.changed_at)));
     if (now - lastTold < WEEK) continue; // tell them later, together
     const { data: person } = await admin.from("people").select("telegram_chat_id").eq("id", p.personId).maybeSingle();
-    if (person?.telegram_chat_id) {
-      const res = await sendTelegram(Number(person.telegram_chat_id), { text: badgeMessage(p.name, fresh, bench.monthLabel) });
+    // The medal still goes on the TV; only the message is held back.
+    const tell = Boolean(person?.telegram_chat_id) && wants(prefs, p.personId, "fun");
+    if (tell) {
+      const res = await sendTelegram(Number(person!.telegram_chat_id), { text: badgeMessage(p.name, fresh, bench.monthLabel) });
       if (!res.ok) continue;
       sent++;
     }
@@ -53,7 +57,7 @@ export async function announceBadges(admin: SupabaseClient, todayIso: string, no
       action: "badge_awarded",
       changed_by: null,
       summary: `ได้เหรียญ ${fresh.map((b) => BADGE_LABEL[b]).join(", ")} (${bench.monthLabel})`,
-      new_values: { month: bench.month, badges: fresh, told: Boolean(person?.telegram_chat_id) },
+      new_values: { month: bench.month, badges: fresh, told: tell },
     });
   }
   return sent;

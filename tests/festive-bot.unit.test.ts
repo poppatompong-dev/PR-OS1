@@ -48,6 +48,12 @@ test("morning greeting: 24–25 Dec only, work part unchanged", () => {
   assert.match(tgDailySummary("นายสมมติ ทดสอบ", [], [task()], "2026-12-25").text, /^🎄 สวัสดีเช้าวันคริสต์มาสครับ คุณสมมติ\nขอให้เป็นวันที่ดีนะครับ/);
 });
 
+test("the farewell never reaches ผู้ใหญ่, even with fun stored as on (28 Dec 2026)", async () => {
+  const HEAD = "774174ff-e0cc-4bc5-922e-13fd1b05750d", PAI = "00000000-0000-0000-0000-000000000501";
+  const db = fakeDb({ people: [person("p1", 1), person(EARTH, 5), person(HEAD, 6), person(PAI, 7)], settings: [{ key: "notify_prefs", value: { [EARTH]: [], [HEAD]: [], [PAI]: [] } }] });
+  assert.deepEqual((await run(db, at("2026-12-30", "15:00"))).calls.map((c) => c.chat_id), [1]);
+});
+
 test("windows", () => {
   assert.equal(thanksOpen("2026-12-18"), false);
   assert.equal(thanksOpen("2026-12-19"), true);
