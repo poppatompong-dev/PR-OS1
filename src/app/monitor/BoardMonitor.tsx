@@ -33,9 +33,12 @@ import type { ShowcaseItem } from "@/lib/monitor/showcase";
 import { FestivalLayer, FestivalStage } from "./FestivalLayer";
 import { TvJokeAd, type AdJoke } from "./TvJokeAd";
 import { TvDayEdge } from "./TvDayEdge";
+import { TvNewYear } from "./TvNewYear";
+import { countdownText, greetYear, nyTicker } from "@/lib/monitor/new-year";
 import { TvYearRecap } from "./TvYearRecap";
 import { TvWishWall, useWishes } from "./TvWishWall";
 import { wishTicker } from "@/lib/monitor/wish-wall";
+import { CAST_IDS } from "@/lib/monitor/cast";
 import { festivalFor, isFestivalKey, previewFestival } from "@/lib/monitor/festivals";
 import "./monitor-board.css";
 
@@ -292,6 +295,12 @@ export function BoardMonitor({ linkable = false, staticMode = false, theme = "a"
   const wall = useWishes(today);
   const board = useMemo(() => (today ? buildBoard(events, today, now, { horizonDays: 60 }) : null), [events, today, now]);
 
+  // ธีมเทศกาลตามวันที่ (?fest=loy ใช้ดูตัวอย่าง)
+  const festival = isFestivalKey(fest) ? previewFestival(fest) : today ? festivalFor(today) : null;
+  // จอ Happy New Year เต็มรูปแบบ (28 Dec 2026). A preview on another date counts down from 31 Dec.
+  const newYear = festival?.key === "newyear";
+  const nyDay = !newYear ? "" : festivalFor(today)?.key === "newyear" ? today : `${today.slice(0, 4) || "2026"}-12-31`;
+
   const ticker = useMemo(() => {
     if (!today) return [];
     const said = notes.map((n) => `📢 ${n.message}${n.authorName ? ` — ${shortName(n.authorName)}` : ""}`);
@@ -302,8 +311,8 @@ export function BoardMonitor({ linkable = false, staticMode = false, theme = "a"
       .filter((e) => e.status !== "canceled" && e.hasChanges)
       .map((e) => `🔄 เปลี่ยนแปลง ${whenLabel(e.eventDate, e.startTime, today)} ${screenTitle(e)} — ตรวจสอบก่อนออกงาน`);
     const wish = wishTicker(today, wall.count);
-    return [...said, ...canceled, ...changed, ...(wish ? [wish] : []), ...contestJokes, ...world];
-  }, [events, notes, today, world, contestJokes, wall.count]);
+    return [...said, ...canceled, ...changed, ...(nyDay ? nyTicker(nyDay) : []), ...(wish ? [wish] : []), ...contestJokes, ...world];
+  }, [events, notes, today, world, contestJokes, wall.count, nyDay]);
 
   const link = (e: MonitorEvent) => (linkable ? openProps(e.id, e.title) : {});
   const personIdOf = (p: MonitorAssignee) => p.personId ?? team.ids[p.name];
@@ -355,9 +364,6 @@ export function BoardMonitor({ linkable = false, staticMode = false, theme = "a"
   }, [events, today, welPreview, welCycle]);
   const todayCount = board?.todayJobs.length ?? 0;
   const fit = useTodayFit(board?.todayJobs ?? [], now);
-  // ธีมเทศกาลตามวันที่ (?fest=loy ใช้ดูตัวอย่าง)
-  const festival = isFestivalKey(fest) ? previewFestival(fest) : today ? festivalFor(today) : null;
-
   return (
     <div className={`hm bm bm--${theme}${staticMode ? " hm--still" : ""}${lite ? " hm--lite" : ""}${festival ? ` bm--fest-${festival.key}` : ""}${bday ? " bm--bday" : ""}${welcome ? " bm--wel" : ""} bm-space-${Math.min(fit.level, 2)}`}>
       <FestivalLayer festival={festival?.key ?? null} />
@@ -369,7 +375,7 @@ export function BoardMonitor({ linkable = false, staticMode = false, theme = "a"
         <div>
           <h1>เทศบาลนครนครสวรรค์</h1>
           <p>ตารางงานฝ่ายบริการและเผยแพร่วิชาการ</p>
-          {festival?.chip ? <span className="bm-fest-chip">{festival.chip}</span> : null}
+          {festival?.chip && !newYear ? <span className="bm-fest-chip">{festival.chip}</span> : null}
           {contestText ? <span className="bm-fest-chip bm-contest-chip">{contestText}</span> : null}
         </div>
         {welcome ? (
@@ -379,7 +385,15 @@ export function BoardMonitor({ linkable = false, staticMode = false, theme = "a"
         ) : (
           <FestivalStage festival={festival?.key ?? null} still={calm} swap={lite && !staticMode} daysLeft={festival?.daysLeft} year={festival?.chip.match(/\d{4}$/)?.[0]} />
         )}
-        <TeamPulse still={calm} noFace={team.off} />
+        {/* ปีใหม่: the greeting takes the month's numbers' place (they still show in the วันนี้ box) */}
+        {newYear ? (
+          <div className="bm-ny-title">
+            <b>HAPPY NEW YEAR</b>
+            <span>สวัสดีปีใหม่ {greetYear(nyDay)}{countdownText(nyDay) ? <em>{countdownText(nyDay)}</em> : null}</span>
+          </div>
+        ) : (
+          <TeamPulse still={calm} noFace={team.off} />
+        )}
         <div className="hm-clock bm-clock">
           <b>{clock ? `${clock.hh}.${clock.mm}` : "--.--"}<small> น.</small></b>
           <span>{today ? thaiLongDate(today) : ""}</span>
@@ -433,6 +447,8 @@ export function BoardMonitor({ linkable = false, staticMode = false, theme = "a"
                   requests={teamRequests}
                   dates={dates}
                   still={staticMode}
+                  nyDay={nyDay}
+                  crew={castPeople.filter((id) => CAST_IDS.includes(id) && !team.off.has(id))}
                 />
               );
             })()
@@ -486,7 +502,7 @@ export function BoardMonitor({ linkable = false, staticMode = false, theme = "a"
             if (!d) {
               // ม้านั่งทีมอยู่ในช่องว่างแรก กินที่ทุกช่องว่างที่เหลือ
               const filled = board?.dayRows.length ?? 0;
-              if (i === filled) return <TeamBench key="bench" span={4 - filled} still={calm} />;
+              if (i === filled) return <TeamBench key="bench" span={4 - filled} still={calm} dressed={newYear} />;
               return null;
             }
             const p = dayParts(d.iso);
@@ -591,6 +607,7 @@ export function BoardMonitor({ linkable = false, staticMode = false, theme = "a"
       {welcome ? <WelcomeShow welcome={welcome} still={staticMode} off={team.off} team={castPeople} /> : null}
       <TvJokeAd jokes={adJokes} still={staticMode} events={events} team={castPeople} off={team.off} />
       <TvDayEdge events={events} still={staticMode} team={castPeople} off={team.off} />
+      <TvNewYear on={newYear} still={staticMode} events={events} team={castPeople} off={team.off} />
       <TvYearRecap events={events} still={staticMode} team={castPeople} off={team.off} />
     </div>
   );

@@ -8,10 +8,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { BadgeKey, Bench } from "@/lib/monitor/badges";
 import { avatarUrl, hasAvatar } from "@/lib/avatars";
+import { CAST_IDS, castUrl } from "@/lib/monitor/cast";
 
 const ICON: Record<BadgeKey, string> = { job5: "🏅", job10: "🏅", job15: "🏅", fast: "⚡", help: "🤝", self: "✍️" };
 
-export function TeamBench({ span, still }: { span: number; still: boolean }) {
+export function TeamBench({ span, still, dressed = false }: { span: number; still: boolean; dressed?: boolean }) {
   const [bench, setBench] = useState<Bench | null>(null);
   const [hop, setHop] = useState<number>(-1);
   const box = useRef<HTMLDivElement>(null);
@@ -35,6 +36,26 @@ export function TeamBench({ span, still }: { span: number; still: boolean }) {
   }, [still, bench]);
 
   if (!bench?.people.length) return <div className="bm-day is-blank" style={{ gridRow: `span ${span}` }} />;
+  if (dressed) {
+    // เทศกาลปีใหม่: the whole team standing in their outfits instead of the round pictures.
+    const crew = bench.people.filter((p) => !p.avatarOff && CAST_IDS.includes(p.personId));
+    if (crew.length)
+      return (
+        <div className={`bm-bench bm-bench--ny span-${Math.min(span, 4)}${span > 2 && crew.length > 5 ? " is-tall" : ""}`} style={{ gridRow: `span ${span}` }} aria-label="ทีม ปชส.">
+          {span > 1 ? <div className="bm-bench-hail">สวัสดีปีใหม่ จากพวกเราทุกคน</div> : null}
+          <div className="bm-bench-row">
+            {crew.map((p, i) => (
+              <div className="bm-bench-p" key={p.personId}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="bm-bench-doll" src={castUrl(p.personId, i % 2 ? "wave" : "stand")} alt="" />
+                <b className="bm-bench-name">{p.name}</b>
+                {p.out ? <span className="bm-bench-out">📸</span> : null}
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+  }
   return (
     <div className={`bm-bench span-${Math.min(span, 4)}${span === 1 ? " is-short" : ""}`} style={{ gridRow: `span ${span}` }} ref={box} aria-label="ทีม ปชส.">
       <div className="bm-bench-head">

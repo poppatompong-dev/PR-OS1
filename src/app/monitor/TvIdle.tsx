@@ -11,6 +11,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { ShowcaseItem } from "@/lib/monitor/showcase";
 import type { BoardRequest } from "./TvShowcase";
 import { CAST_IDS, castUrl } from "@/lib/monitor/cast";
+import { nyCards, nyCrew, type NyCard } from "@/lib/monitor/new-year";
 import { ThaiText } from "./ThaiText";
 
 export type IdleLook = 1 | 2 | 3;
@@ -53,12 +54,15 @@ function NextStrip({ next }: { next: IdleNext }) {
   );
 }
 
-type Slide = { k: "news"; item: ShowcaseItem } | { k: "joke"; joke: IdleJoke } | { k: "stats" } | { k: "dates" };
+type Slide = { k: "news"; item: ShowcaseItem } | { k: "joke"; joke: IdleJoke } | { k: "stats" } | { k: "dates" } | { k: "ny"; card: NyCard; crew: string[] };
 
-function MixLook({ news, jokes, stats, requests, dates, still }: { news: ShowcaseItem[]; jokes: IdleJoke[]; stats: IdleStats; requests: BoardRequest[]; dates: string[]; still: boolean }) {
+function MixLook({ news, jokes, stats, requests, dates, still, nyDay, crew }: { nyDay: string; crew: string[]; news: ShowcaseItem[]; jokes: IdleJoke[]; stats: IdleStats; requests: BoardRequest[]; dates: string[]; still: boolean }) {
   const slides: Slide[] = [];
-  const pool = Math.max(news.length, jokes.length, 1);
+  // Festive days: a New Year card with two of the team before every other slide.
+  const festive = (n: number) => nyDay && slides.push({ k: "ny", card: nyCards(nyDay)[n % 4], crew: nyCrew(crew, n, 2) });
+  const pool = Math.max(news.length, jokes.length, nyDay ? 4 : 1);
   for (let k = 0; k < pool && slides.length < 12; k++) {
+    festive(k);
     if (news[k]) slides.push({ k: "news", item: news[k] });
     if (jokes[k]) slides.push({ k: "joke", joke: jokes[k] });
     if (k === 0 && stats?.month) slides.push({ k: "stats" });
@@ -68,7 +72,19 @@ function MixLook({ news, jokes, stats, requests, dates, still }: { news: Showcas
   const s = slides[useTick(slides.length, still)];
   return (
     <div className="bm-idle-panel" key={`${s.k}-${slides.indexOf(s)}`}>
-      {s.k === "news" ? (
+      {s.k === "ny" ? (
+        <div className="bm-idle-ny">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {s.crew[0] ? <img src={castUrl(s.crew[0], "wave")} alt="" /> : null}
+          <div>
+            <small>{s.card.kick}</small>
+            <b className={s.card.big.length > 10 ? "is-long" : ""}>{s.card.big}</b>
+            <span>{s.card.sub}</span>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {s.crew[1] ? <img src={castUrl(s.crew[1], "up")} alt="" /> : null}
+        </div>
+      ) : s.k === "news" ? (
         <div className="bm-idle-news2">
           <div className="bm-idle-photo">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -186,12 +202,16 @@ export function TvIdle(props: {
   requests: BoardRequest[];
   dates: string[];
   still: boolean;
+  /** Today, while the New Year theme is on ("" otherwise). */
+  nyDay?: string;
+  /** Who may appear as a cartoon. */
+  crew?: string[];
 }) {
-  const { look, label, next, news, jokes, stats, requests, dates, still } = props;
+  const { look, label, next, news, jokes, stats, requests, dates, still, nyDay = "", crew = [] } = props;
   return (
     <div className={`bm-idle bm-idle--${look}`}>
       {look === 1 ? <NextStrip next={next} /> : null}
-      {look === 1 ? <MixLook news={news} jokes={jokes} stats={stats} requests={requests} dates={dates} still={still} /> : null}
+      {look === 1 ? <MixLook news={news} jokes={jokes} stats={stats} requests={requests} dates={dates} still={still} nyDay={nyDay} crew={crew} /> : null}
       {look === 2 ? <RestLook jokes={jokes} still={still} /> : null}
       {look === 3 ? <ShowLook news={news} still={still} /> : null}
       {look !== 1 && next ? (

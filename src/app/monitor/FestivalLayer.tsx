@@ -233,6 +233,27 @@ const newYearOrnaments = (year: string): ReactNode[] => [
   </svg>,
 ];
 
+/** A still night sky of fireworks, for behind the board and the full-screen cards. */
+export function Fireworks({ className }: { className: string }) {
+  // Kept to the sides: the middle is where the big words stand.
+  const bursts: [number, number, number, string][] = [[150, 240, 140, "#ffd36b"], [1775, 225, 140, "#ff8fb0"], [345, 570, 105, "#8fd6ff"], [1580, 565, 115, "#8ee6a4"], [85, 590, 95, "#ff8fb0"], [1840, 620, 105, "#ffd36b"], [960, 610, 95, "#b79bff"]];
+  return (
+    <svg className={className} viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      {bursts.map(([x, y, q, c], i) => (
+        <g key={i} stroke={c} fill={c} strokeWidth={5} strokeLinecap="round">
+          {Array.from({ length: 18 }, (_, k) => {
+            const a = (k / 18) * Math.PI * 2;
+            const out = q * (k % 2 ? 0.74 : 1);
+            const at = (d: number) => [(x + Math.cos(a) * d).toFixed(1), (y + Math.sin(a) * d).toFixed(1)];
+            const [x1, y1] = at(out * 0.4), [x2, y2] = at(out * 0.86), [x3, y3] = at(out);
+            return <g key={k}><line x1={x1} y1={y1} x2={x2} y2={y2} opacity=".7" /><circle cx={x3} cy={y3} r="5" stroke="none" /></g>;
+          })}
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 /** Paper flags along the top edge of the screen. */
 function Bunting() {
   const c = ["#ffd36b", "#ff7aa8", "#7ad7ff", "#8ee6a4", "#b79bff"];
@@ -401,5 +422,5 @@ export function FestivalStage({ festival, still, swap = false, daysLeft, year }:
 /** A soft colour wash over the whole screen (behind everything). */
 export function FestivalLayer({ festival }: { festival: FestivalKey | null }) {
   if (!festival) return null;
-  return <div className={`fest fx-tint--${festival}`} aria-hidden="true">{festival === "xmas" ? <LightString /> : festival === "newyear" ? <Bunting /> : null}</div>;
+  return <div className={`fest fx-tint--${festival}`} aria-hidden="true">{festival === "xmas" ? <LightString /> : festival === "newyear" ? <><Fireworks className="fx-sky-ny" /><Bunting /></> : null}</div>;
 }
