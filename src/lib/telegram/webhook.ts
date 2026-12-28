@@ -52,6 +52,7 @@ import { Q_TAG, answerQuestion, forwardQuestion, holdNow, isChatter, jokeHintTex
 import { TRIAL_STEPS, markTrial, trialDone } from "@/lib/trial";
 import { WISH_CB, WISH_CLOSED, WISH_WAIT_MIN, asksSomething, parseWishCommand, removeWish, submitWish, wishPrompt } from "@/lib/telegram/wishes";
 import { wishSeason } from "@/lib/monitor/wish-wall";
+import { FORTUNE_CB, isFortuneCommand, sendFortune } from "@/lib/telegram/fortune";
 import { JOKE_PROMPT, decideJoke, parseJokeCommand, submitJoke } from "@/lib/tv-jokes";
 import { REQ_STATUSES, REQ_STATUS_ICON, REQ_STATUS_TH, isAdminOf, setRequestStatus, tellAdminsRequest } from "@/lib/team-requests";
 import {
@@ -217,6 +218,12 @@ async function handleText(ctx: Ctx, chatId: number, raw: string, from?: { first_
 
   const person = await findPersonByTelegramChatId(ctx.admin, chatId);
   if (!person) return [tgNotLinked()];
+
+  // 🥢 เซียมซีปีใหม่: before the waiting states, so the word is never taken for a wish, a joke or a look.
+  if (isFortuneCommand(raw)) {
+    await sendFortune(ctx.admin, chatId, person.id);
+    return [];
+  }
 
   // "💬 อยากบอกอะไร" was tapped: this text goes to the admins (checked first —
   // takePendingReason clears any waiting state).
@@ -689,6 +696,12 @@ async function handleCallback(ctx: Ctx, q: NonNullable<TgUpdate["callback_query"
     const r = await removeWish(ctx.admin, p.id, person);
     await answerCallback(q.id, r.toast);
     if (r.done && messageId) await editTelegram(chatId, messageId, { text: r.done });
+    return;
+  }
+
+  if (p.a === FORTUNE_CB) {
+    await answerCallback(q.id, "🥢 เขย่า… เขย่า… ได้แล้วครับ");
+    await sendFortune(ctx.admin, chatId, person.id);
     return;
   }
 

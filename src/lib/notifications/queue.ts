@@ -29,6 +29,7 @@ import { addDays } from "@/lib/date";
 import { isWeekday, jobStartMs, mayNotifyJob } from "@/lib/notifications/office-hours";
 import { getQuotaStatus, pushMessages, type LineMessage, type SendResult } from "@/lib/line/api";
 import { sendTelegram, type TgMessage } from "@/lib/telegram/api";
+import { fortuneReminder } from "@/lib/telegram/fortune";
 import { wishReminder } from "@/lib/telegram/wishes";
 import { tgAdminReport, tgCancellation, tgDailySummary, tgPostponed, tgRemoved, tgTask } from "@/lib/telegram/messages";
 import {
@@ -436,6 +437,7 @@ async function sendDailySummaries(
   const ordered = [...byPerson].sort((a, b) => outstanding(b[1]) - outstanding(a[1]));
 
   const wishLine = await wishReminder(admin, today).catch(() => () => null);
+  const fortuneLine = await fortuneReminder(admin, today).catch(() => () => null);
   let sent = 0;
   for (const [personId, mine] of ordered) {
     const lineUserId = mine[0].lineUserId;
@@ -453,7 +455,7 @@ async function sendDailySummaries(
     const todays = mine.filter((t) => t.event.eventDate === today);
     const tomorrows = mine.filter((t) => t.event.eventDate === tomorrow);
     const res = tgChat
-      ? await sendTelegram(tgChat, tgDailySummary(mine[0].personName, todays, tomorrows, today, wishLine(personId)))
+      ? await sendTelegram(tgChat, tgDailySummary(mine[0].personName, todays, tomorrows, today, wishLine(personId) ?? fortuneLine(personId)))
       : await pushMessages(lineUserId!, [dailySummaryMessage(mine[0].personName, todays, tomorrows)]);
     if (res.ok) {
       if (!tgChat) quota.record("daily_summary");

@@ -37,6 +37,7 @@ import { TvNewYear } from "./TvNewYear";
 import { countdownText, greetYear, nyTicker } from "@/lib/monitor/new-year";
 import { TvYearRecap } from "./TvYearRecap";
 import { TvWishWall, useWishes } from "./TvWishWall";
+import { fortuneTicker } from "@/lib/monitor/fortune";
 import { wishTicker } from "@/lib/monitor/wish-wall";
 import { CAST_IDS } from "@/lib/monitor/cast";
 import { festivalFor, isFestivalKey, previewFestival } from "@/lib/monitor/festivals";
@@ -311,7 +312,8 @@ export function BoardMonitor({ linkable = false, staticMode = false, theme = "a"
       .filter((e) => e.status !== "canceled" && e.hasChanges)
       .map((e) => `🔄 เปลี่ยนแปลง ${whenLabel(e.eventDate, e.startTime, today)} ${screenTitle(e)} — ตรวจสอบก่อนออกงาน`);
     const wish = wishTicker(today, wall.count);
-    return [...said, ...canceled, ...changed, ...(nyDay ? nyTicker(nyDay) : []), ...(wish ? [wish] : []), ...contestJokes, ...world];
+    const fortune = fortuneTicker(today);
+    return [...said, ...canceled, ...changed, ...(nyDay ? nyTicker(nyDay) : []), ...(wish ? [wish] : []), ...(fortune ? [fortune] : []), ...contestJokes, ...world];
   }, [events, notes, today, world, contestJokes, wall.count, nyDay]);
 
   const link = (e: MonitorEvent) => (linkable ? openProps(e.id, e.title) : {});
