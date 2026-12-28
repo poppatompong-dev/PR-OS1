@@ -15,11 +15,11 @@ export function TeamQuestionsPanel({ questions, help = [] }: { questions: TeamQu
       <div className="panel-heading">
         <div>
           <h2>💬 คำถามจากทีม</h2>
-          <p>คำถามที่บอทตอบเองไม่ได้ (21 วันล่าสุด) · ยังไม่ตอบ {open.length} ข้อ · ตอบที่นี่ บอทส่งถึงเจ้าตัวทาง Telegram</p>
+          <p>คำถามที่บอทตอบเองไม่ได้ (21 วันล่าสุด · ข้อที่ยังไม่ตอบอยู่จนกว่าจะตอบ) · ยังไม่ตอบ {open.length} ข้อ · ตอบที่นี่ บอทส่งถึงเจ้าตัวทาง Telegram</p>
         </div>
       </div>
       <h3 id="team-help">🆘 ต้องการความช่วยเหลือ ({help.length})</h3>
-      <p className="team-muted">ข้อความที่บอทไม่เข้าใจ และคำตอบ 😕 ยังงงอยู่ / 💬 อยากบอก (7 วัน) · ตอบแล้วบอทส่งถึงเจ้าตัว</p>
+      <p className="team-muted">ข้อความที่บอทไม่เข้าใจ และคำตอบ 😕 ยังงงอยู่ / 💬 อยากบอก (14 วัน) · ตอบแล้วบอทส่งถึงเจ้าตัว</p>
       <div className="team-req-list">
         {help.map((h) => (
           <details key={h.id} className="team-req" data-signal={h.id} open>

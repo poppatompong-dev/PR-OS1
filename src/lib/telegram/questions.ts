@@ -156,22 +156,26 @@ export async function answerQuestion(admin: SupabaseClient, answerer: LinePerson
 
 export type TeamQuestion = { code: string; personId: string; name: string; text: string; at: string; answer: { text: string; at: string } | null; held: boolean };
 
+/** An unanswered question stays on the list this long; answered ones leave after `days`. */
+const OPEN_DAYS = 180;
+
 /** /settings "คำถามจากทีม" (owner, 12 Nov 2026: "คุยกับน้องให้จบข้อสงสัย"): open ones first. */
 export async function loadTeamQuestions(admin: SupabaseClient, days = 21, now = new Date()): Promise<TeamQuestion[]> {
-  const since = new Date(now.getTime() - days * 86_400_000).toISOString();
+  const recent = now.getTime() - days * 86_400_000;
+  const since = new Date(now.getTime() - Math.max(days, OPEN_DAYS) * 86_400_000).toISOString();
   const { data } = await admin
     .from("audit_logs")
     .select("entity_id, action, new_values, changed_at")
     .in("action", ["team_question", "team_answer", "team_question_fwd"])
     .gte("changed_at", since)
-    .order("changed_at", { ascending: true })
-    .limit(500);
+    .order("changed_at", { ascending: false })
+    .limit(1000);
   type Row = { entity_id: string; action: string; new_values: { code?: string; text?: string; held?: boolean } | null; changed_at: string };
-  const rows = (data ?? []) as Row[];
+  const rows = ((data ?? []) as Row[]).reverse(); // oldest first: the latest answer wins
   const fwd = new Set(rows.filter((r) => r.action === "team_question_fwd").map((r) => r.new_values?.code));
   const answers = new Map<string, { text: string; at: string }>();
   for (const r of rows) if (r.action === "team_answer" && r.new_values?.code) answers.set(r.new_values.code, { text: String(r.new_values.text ?? ""), at: r.changed_at });
-  const qs = rows.filter((r) => r.action === "team_question" && r.new_values?.code);
+  const qs = rows.filter((r) => r.action === "team_question" && r.new_values?.code && (!answers.has(r.new_values.code) || Date.parse(r.changed_at) >= recent));
   const people = await getPeopleByIds(admin, [...new Set(qs.map((q) => q.entity_id))]);
   const nameOf = new Map(people.map((p) => [p.id, titleFor(p.id, p.displayName)]));
   return qs
@@ -246,7 +250,7 @@ export type HelpSignal = { id: string; kind: "unknown" | "confused" | "note" | "
 
 /** 🆘 ต้องการความช่วยเหลือ (owner, 12 Nov 2026: "หมั่นดูข้อความ … เผื่อต้องการความช่วยเหลือ"):
  *  what the bot didn't understand + "ยังงงอยู่" / "อยากบอก" answers, not yet handled. */
-export async function loadHelpSignals(admin: SupabaseClient, days = 7, now = new Date()): Promise<HelpSignal[]> {
+export async function loadHelpSignals(admin: SupabaseClient, days = 14, now = new Date()): Promise<HelpSignal[]> {
   const since = new Date(now.getTime() - days * 86_400_000).toISOString();
   const { data } = await admin
     .from("audit_logs")
