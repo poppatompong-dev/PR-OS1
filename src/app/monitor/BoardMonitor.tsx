@@ -377,7 +377,7 @@ export function BoardMonitor({ linkable = false, staticMode = false, theme = "a"
         ) : bday ? (
           <BirthdayBanner bday={bday} off={team.off} still={staticMode} />
         ) : (
-          <FestivalStage festival={festival?.key ?? null} still={calm} daysLeft={festival?.daysLeft} />
+          <FestivalStage festival={festival?.key ?? null} still={calm} swap={lite && !staticMode} daysLeft={festival?.daysLeft} year={festival?.chip.match(/\d{4}$/)?.[0]} />
         )}
         <TeamPulse still={calm} noFace={team.off} />
         <div className="hm-clock bm-clock">

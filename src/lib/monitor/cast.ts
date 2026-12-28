@@ -2,7 +2,7 @@
 // person's own avatar (head cut out) — public/cast/<personId>/<pose>.webp.
 // Add a person: render their 8 poses with the same pipeline, then list them here.
 
-import { festivalFor, isFestivalKey } from "./festivals";
+import { festivalFor, isFestivalKey, type FestivalKey } from "./festivals";
 import { bangkokNow } from "./thai-time";
 
 export const CAST_POSES = ["stand", "walkA", "walkB", "runA", "runB", "wave", "up", "sit"] as const;
@@ -20,16 +20,21 @@ export const CAST_IDS: string[] = [
   "774174ff-e0cc-4bc5-922e-13fd1b05750d", // คุณสมัชชา (หัวหน้าฝ่ายฯ) — ผู้กำกับกองถ่าย, 12 Nov 2026: team body + drawn head (scripts/looks/director.py)
 ];
 
-/** Who has a Christmas outfit in public/cast-xmas-v2 (scripts/looks/xmas_team.py). แข is not here:
- *  the look she chose on 27 Nov (public/cast) is already a Christmas one. */
-const XMAS_IDS = new Set(CAST_IDS.filter((id) => id !== "00000000-0000-0000-0000-000000000506"));
+/** Festivals the team dresses up for, and who has an outfit there. */
+const OUTFITS: Partial<Record<FestivalKey, { dir: string; ids: Set<string> }>> = {
+  // scripts/looks/xmas_team.py. แข is not here: the look she chose on 27 Nov (public/cast) is already a Christmas one.
+  xmas: { dir: "/cast-xmas-v2", ids: new Set(CAST_IDS.filter((id) => id !== "00000000-0000-0000-0000-000000000506")) },
+  // scripts/looks/newyear_team.py, 28 Dec 2026: all nine.
+  newyear: { dir: "/cast-newyear", ids: new Set(CAST_IDS) },
+};
 
-/** The folder with this person's frames today. Christmas outfits go on and come off with the
- *  festival theme, so nobody's own look is overwritten. /tv?fest=xmas previews them. */
+/** The folder with this person's frames today. Festival outfits go on and come off with the
+ *  theme, so nobody's own look is overwritten. /tv?fest=xmas or ?fest=newyear previews them. */
 export function castDir(id: string, search = typeof window === "undefined" ? "" : window.location.search): string {
   const asked = new URLSearchParams(search).get("fest") ?? undefined;
   const fest = isFestivalKey(asked) ? asked : festivalFor(bangkokNow().iso)?.key;
-  return fest === "xmas" && XMAS_IDS.has(id) ? `/cast-xmas-v2/${id}` : `/cast/${id}`;
+  const outfit = fest ? OUTFITS[fest] : undefined;
+  return outfit?.ids.has(id) ? `${outfit.dir}/${id}` : `/cast/${id}`;
 }
 
 /** pose may carry a mood: "stand-shock", "runA-cry"… */

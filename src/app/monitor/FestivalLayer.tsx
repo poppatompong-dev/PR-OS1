@@ -188,6 +188,67 @@ function LightString() {
   );
 }
 
+/** New Year ornaments that take turns in the header (28 Dec 2026). `year` is the พ.ศ. being greeted. */
+const newYearOrnaments = (year: string): ReactNode[] => [
+  <svg key="clock" viewBox="0 0 100 124" aria-hidden="true">
+    <path d="M26 24 L14 10 M74 24 L86 10" stroke="#c98a1e" strokeWidth="7" strokeLinecap="round" /><circle cx="22" cy="24" r="12" fill="#ffd36b" /><circle cx="78" cy="24" r="12" fill="#ffd36b" />
+    <path d="M28 104 L20 118 M72 104 L80 118" stroke="#c98a1e" strokeWidth="7" strokeLinecap="round" />
+    <circle cx="50" cy="66" r="44" fill="#ffd36b" /><circle cx="50" cy="66" r="36" fill="#fffdf2" />
+    {Array.from({ length: 12 }, (_, i) => <circle key={i} cx={50 + 30 * Math.sin((i * Math.PI) / 6)} cy={66 - 30 * Math.cos((i * Math.PI) / 6)} r={i % 3 ? 1.8 : 3.2} fill="#24305e" />)}
+    <path d="M50 66 V46" stroke="#24305e" strokeWidth="5" strokeLinecap="round" /><path className="fx-hand" d="M50 66 V40" stroke="#ff5d6c" strokeWidth="3.4" strokeLinecap="round" /><circle cx="50" cy="66" r="4" fill="#24305e" />
+  </svg>,
+  <svg key="balloons" viewBox="0 0 100 124" aria-hidden="true">
+    {[...year].map((c, i) => (
+      <g key={i} className="fx-bulge" style={{ animationDelay: `${-i * 0.7}s` }}>
+        <path d={`M${15 + i * 23} ${i % 2 ? 52 : 66} Q${28 + i * 14} 92 50 120`} stroke="#dfe6ff" strokeWidth="1.4" fill="none" />
+        <text x={15 + i * 23} y={i % 2 ? 50 : 64} textAnchor="middle" fontSize="40" fontWeight="800" fill={["#ff7aa8", "#ffd36b", "#7ad7ff", "#8ee6a4"][i % 4]} stroke="#fff" strokeWidth="1.5">{c}</text>
+      </g>
+    ))}
+  </svg>,
+  <svg key="goat" viewBox="0 0 100 124" aria-hidden="true">
+    <path d="M36 34 Q26 4 8 14 Q0 26 12 34 M64 34 Q74 4 92 14 Q100 26 88 34" stroke="#c39a5e" strokeWidth="8" fill="none" strokeLinecap="round" />
+    <path d="M26 50 Q4 44 4 58 Q14 68 30 60Z M74 50 Q96 44 96 58 Q86 68 70 60Z" fill="#f6e6cc" />
+    <path d="M27 48 Q27 30 50 30 Q73 30 73 48 L67 88 Q62 104 50 104 Q38 104 33 88Z" fill="#fff8ea" /><ellipse cx="50" cy="88" rx="15" ry="12" fill="#ffdccb" />
+    {[[34, 34, 9], [44, 27, 10], [56, 27, 10], [66, 34, 9], [50, 36, 9]].map(([x, y, q]) => <circle key={x} cx={x} cy={y} r={q} fill="#fff" />)}
+    <circle cx="39" cy="60" r="4" fill="#24305e" /><circle cx="61" cy="60" r="4" fill="#24305e" /><path d="M44 84 L50 89 L56 84 M43 95 Q50 100 57 95" stroke="#a8604e" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+    <path d="M44 103 Q50 124 56 103Z" fill="#fff8ea" />
+  </svg>,
+  <svg key="calendar" viewBox="0 0 100 124" aria-hidden="true">
+    <rect x="8" y="22" width="84" height="94" rx="9" fill="#fff" /><path d="M8 48 V31 Q8 22 17 22 H83 Q92 22 92 31 V48Z" fill="#e5394f" />
+    <path d="M28 12 V32 M72 12 V32" stroke="#dfe6ff" strokeWidth="7" strokeLinecap="round" />
+    <text x="50" y="42" textAnchor="middle" fontSize="18" fontWeight="700" fill="#fff">ม.ค.</text><text x="50" y="104" textAnchor="middle" fontSize="60" fontWeight="800" fill="#24305e">1</text>
+    <path d="M92 92 L68 116 H83 Q92 116 92 107Z" fill="#ffd36b" />
+  </svg>,
+  <svg key="rocket" viewBox="0 0 100 124" aria-hidden="true">
+    <g transform="rotate(14 50 62)">
+      <path d="M50 4 Q72 24 70 78 H30 Q28 24 50 4Z" fill="#f4f7ff" /><path d="M50 4 Q61 14 66 32 H34 Q39 14 50 4Z" fill="#ff5d6c" /><circle cx="50" cy="50" r="10" fill="#ffd36b" /><circle cx="50" cy="50" r="6.5" fill="#3f8fdc" />
+      <path d="M30 60 L14 86 L31 82Z M70 60 L86 86 L69 82Z" fill="#ff5d6c" /><rect x="35" y="78" width="30" height="7" fill="#7d87a8" />
+      <path className="fx-flame" d="M37 85 Q34 104 50 122 Q66 104 63 85Z" fill="#ff9a3d" /><path className="fx-flame" d="M43 85 Q42 98 50 109 Q58 98 57 85Z" fill="#ffe680" />
+    </g>
+  </svg>,
+  <svg key="popper" viewBox="0 0 100 124" aria-hidden="true">
+    <path d="M10 118 L34 58 L66 88Z" fill="#ffd36b" /><path d="M16 103 L40 63 L47 70 L22 109Z M27 111 L55 78 L62 84 L38 107Z" fill="#ff5d8a" /><ellipse cx="50" cy="73" rx="22" ry="9" transform="rotate(43 50 73)" fill="#c98a1e" />
+    <path d="M50 66 Q40 46 52 30 Q60 18 50 6 M58 70 Q74 62 70 42 Q68 28 82 20 M64 78 Q80 82 82 68 Q86 56 97 60" stroke="#7ad7ff" strokeWidth="4.5" fill="none" strokeLinecap="round" />
+    {[[32, 34, "#ff8ad8"], [66, 12, "#ffd36b"], [88, 40, "#8ee6a4"], [36, 14, "#8ee6a4"], [60, 46, "#ff5d6c"], [92, 84, "#ff8ad8"], [76, 100, "#ffd36b"]].map(([x, y, c], i) => <circle key={i} className="fx-bulb" cx={x} cy={y} r="4.4" fill={String(c)} style={{ animationDelay: `${-(i % 4) * 0.6}s` }} />)}
+  </svg>,
+];
+
+/** Paper flags along the top edge of the screen. */
+function Bunting() {
+  const c = ["#ffd36b", "#ff7aa8", "#7ad7ff", "#8ee6a4", "#b79bff"];
+  return (
+    <svg className="fx-lights" viewBox="0 0 1920 34" preserveAspectRatio="none" aria-hidden="true">
+      <path d={`M0 1 ${Array.from({ length: 12 }, (_, i) => `Q${i * 160 + 80} 17 ${(i + 1) * 160} 1`).join(" ")}`} stroke="#dfe6ff" strokeWidth="2" fill="none" opacity=".7" />
+      {Array.from({ length: 48 }, (_, i) => {
+        const t = ((i % 4) + 0.5) / 4;
+        const x = (Math.floor(i / 4) + t) * 160;
+        const y = 1 + 32 * t * (1 - t);
+        return <path key={i} d={`M${x - 13} ${y} H${x + 13} L${x} ${y + 21}Z`} fill={c[i % 5]} />;
+      })}
+    </svg>
+  );
+}
+
 function Snowflake() {
   return (
     <svg viewBox="0 0 40 40" aria-hidden="true">
@@ -233,7 +294,8 @@ function GrowingMoon({ left }: { left: number }) {
   );
 }
 
-function scene(key: FestivalKey, daysLeft = 14): ReactNode[] {
+function scene(key: FestivalKey, daysLeft = 14, year = "", turn = 0): ReactNode[] {
+  const from = <T,>(list: T[]) => list.map((_, i) => list[(i + turn) % list.length]);
   const r = seeded(key.length * 7919 + key.charCodeAt(0));
   const out: ReactNode[] = [];
   const piece = (i: number, cls: string, style: V, child: ReactNode) =>
@@ -284,13 +346,20 @@ function scene(key: FestivalKey, daysLeft = 14): ReactNode[] {
     }
   }
   if (key === "xmas") {
-    [<XmasTree key="tree" />, ...XMAS_ORNAMENTS].forEach((o, i, all) => piece(i, "fx-tree", { "--delay": `${(i - all.length) * 12}s` }, o));
+    from([<XmasTree key="tree" />, ...XMAS_ORNAMENTS]).forEach((o, i, all) => piece(i, "fx-tree", { "--delay": `${(i - all.length) * 12}s` }, o));
     for (let i = 0; i < 11; i++) {
       const d = depth(r);
       piece(i, "fx-down fx-snow", { left: `${r(4, 94)}%`, "--d": `${r(9, 14) * d.speed}s`, "--delay": `${-r(0, 14)}s`, "--sway": u(r(-40, 40)), "--s": d.scale, "--o": d.opacity, filter: `blur(${d.blur * 0.5}px)` }, <Snowflake />);
     }
   }
   if (key === "newyear") {
+    from(newYearOrnaments(year)).forEach((o, i, all) => piece(i, "fx-tree", { "--delay": `${(i - all.length) * 12}s` }, o));
+    for (let i = 0; i < 9; i++) {
+      const d = depth(r);
+      const c = ["#ffd36b", "#ff7aa8", "#7ad7ff", "#8ee6a4", "#b79bff"][i % 5];
+      const paper = <svg viewBox="0 0 40 40" aria-hidden="true">{i % 3 ? <rect x="13" y="6" width="14" height="28" rx="3" fill={c} /> : <path d="M8 6 Q30 10 16 20 Q4 30 30 35" stroke={c} strokeWidth="6" fill="none" strokeLinecap="round" />}</svg>;
+      piece(i, "fx-down fx-snow fx-paper", { left: `${r(20, 94)}%`, "--y": `${r(4, 80)}%`, "--r": `${r(0, 360)}deg`, "--d": `${r(9, 14) * d.speed}s`, "--delay": `${-r(0, 14)}s`, "--sway": u(r(-40, 40)), "--s": d.scale, "--o": d.opacity }, paper);
+    }
     [
       [30, 36, "#ffd36b", 0],
       [72, 30, "#ff8ad8", 2.2],
@@ -308,15 +377,23 @@ function scene(key: FestivalKey, daysLeft = 14): ReactNode[] {
 }
 
 /** The decorations, in the header's empty space. */
-export function FestivalStage({ festival, still, daysLeft }: { festival: FestivalKey | null; still: boolean; daysLeft?: number }) {
+export function FestivalStage({ festival, still, swap = false, daysLeft, year }: { festival: FestivalKey | null; still: boolean; swap?: boolean; daysLeft?: number; year?: string }) {
   const [calm, setCalm] = useState(still);
   useEffect(() => {
     if (still || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) setCalm(true);
   }, [still]);
+  // The office TV box runs without looping animations (?lite=1): there the header ornament is
+  // simply swapped now and then, so the day does not pass with only the first one.
+  const [turn, setTurn] = useState(0);
+  useEffect(() => {
+    if (!swap) return;
+    const t = window.setInterval(() => setTurn((n) => n + 1), 20_000);
+    return () => window.clearInterval(t);
+  }, [swap]);
   if (!festival) return <div className="bm-fest-stage" />;
   return (
     <div className={`bm-fest-stage fest--${festival}${calm ? " fest--still" : ""}`} aria-hidden="true">
-      {scene(festival, daysLeft)}
+      {scene(festival, daysLeft, year, turn)}
     </div>
   );
 }
@@ -324,5 +401,5 @@ export function FestivalStage({ festival, still, daysLeft }: { festival: Festiva
 /** A soft colour wash over the whole screen (behind everything). */
 export function FestivalLayer({ festival }: { festival: FestivalKey | null }) {
   if (!festival) return null;
-  return <div className={`fest fx-tint--${festival}`} aria-hidden="true">{festival === "xmas" ? <LightString /> : null}</div>;
+  return <div className={`fest fx-tint--${festival}`} aria-hidden="true">{festival === "xmas" ? <LightString /> : festival === "newyear" ? <Bunting /> : null}</div>;
 }

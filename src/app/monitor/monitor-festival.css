@@ -98,7 +98,7 @@
 .fx-tint--father { background: linear-gradient(180deg, rgba(255, 211, 63, .12), transparent 32%); }
 .fx-tint--mother { background: linear-gradient(180deg, rgba(130, 175, 255, .14), transparent 32%); }
 .fx-tint--songkran { background: linear-gradient(180deg, rgba(90, 200, 255, .12), transparent 34%); }
-.fx-tint--newyear { background: linear-gradient(180deg, rgba(70, 110, 255, .10), transparent 38%); }
+.fx-tint--newyear { background: linear-gradient(180deg, rgba(70, 110, 255, .20), rgba(255, 211, 107, .05) 26%, transparent 42%); }
 .fx-tint--child { background: linear-gradient(180deg, rgba(255, 160, 220, .08), transparent 32%); }
 .bm--fest-loy .hm-ticker { background: linear-gradient(180deg, rgba(40, 70, 140, .45), rgba(20, 40, 90, .65)); border-color: rgba(140, 180, 255, .35); }
 
@@ -127,6 +127,20 @@
   32% { transform: translate(var(--dx), calc(var(--dy) + 22 * var(--u))) scale(.3); opacity: 0; }
   100% { opacity: 0; }
 }
+
+/* ---------- ปีใหม่ รอบสอง (28 ธ.ค. 2569): ของหัวจอ 6 แบบผลัดกัน · ธงกระดาษขอบบน · กระดาษสีโปรย · ของแขวนการ์ดละแบบ ---------- */
+.fx-hand { transform-origin: 50px 66px; animation: fx-hand 12s steps(12) infinite; }
+@keyframes fx-hand { to { transform: rotate(360deg); } }
+.fx-bulge { animation: fx-bulge 3.6s ease-in-out infinite; }
+@keyframes fx-bulge { 50% { transform: translateY(-5px); } }
+.hm--lite .fx-paper, .fest--still .fx-paper { animation: none !important; opacity: var(--o); top: var(--y); transform: rotate(var(--r)); }
+.bm--fest-newyear .hm-ticker { background: linear-gradient(90deg, rgba(34, 48, 128, .78), rgba(104, 52, 140, .72)); border-color: rgba(255, 211, 107, .45); }
+.bm--fest-newyear .bm-day { position: relative; overflow: visible; }
+.bm--fest-newyear .bm-day::before { content: ""; position: absolute; left: calc(-14 * var(--u)); top: calc(-8 * var(--u)); width: calc(38 * var(--u)); height: calc(46 * var(--u)); background: center / contain no-repeat; transform: rotate(-8deg); z-index: 2; pointer-events: none; }
+.bm--fest-newyear .bm-day:nth-child(4n+1)::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 48'%3E%3Cpath d='M20 34Q16 41 21 48' stroke='%23fff' stroke-width='1.5' fill='none'/%3E%3Cellipse cx='20' cy='18' rx='14' ry='17' fill='%23ff7aa8'/%3E%3Cellipse cx='14' cy='11' rx='3.500' ry='5' fill='%23fff' opacity='.6'/%3E%3C/svg%3E"); }
+.bm--fest-newyear .bm-day:nth-child(4n+2)::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 48'%3E%3Cpath d='M14 26L8 46L16 42L20 47L24 42L32 46L26 26Z' fill='%233f8fdc'/%3E%3Ccircle cx='20' cy='18' r='15' fill='%23ffd36b'/%3E%3Ccircle cx='20' cy='18' r='10' fill='%23fffdf2'/%3E%3Cpath d='M20 12V18L24 20' stroke='%2324305e' stroke-width='2.500' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.bm--fest-newyear .bm-day:nth-child(4n+3)::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 48'%3E%3Cpath d='M20 2V46M3 13L37 35M37 13L3 35' stroke='%237ad7ff' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='24' r='10' fill='%23b79bff'/%3E%3Ccircle cx='20' cy='24' r='5' fill='%23fff'/%3E%3C/svg%3E"); }
+.bm--fest-newyear .bm-day:nth-child(4n+4)::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 48'%3E%3Cpath d='M20 2L36 42Q20 50 4 42Z' fill='%231fb6a6'/%3E%3Cpath d='M15 14L27 20L30 27L12 21ZM9 29L33 36L35 41L7 36Z' fill='%23ffd36b'/%3E%3Ccircle cx='20' cy='4' r='4' fill='%23ff5d6c'/%3E%3C/svg%3E"); }
 
 @media (prefers-reduced-motion: reduce) { .bm-fest-stage .fx, .bm-fest-stage .fx * { animation: none !important; opacity: .8; } }
 

@@ -50,14 +50,16 @@ test("คริสต์มาส 19–25 Dec, then ปีใหม่", () => {
   assert.equal(festivalFor("2026-12-25")?.key, "xmas");
   assert.equal(festivalFor("2026-12-26")?.key, "newyear");
   assert.equal(previewFestival("xmas").key, "xmas");
+  assert.equal(festivalFor("2027-01-03")?.key, "newyear");
+  assert.equal(festivalFor("2027-01-04")?.key, "child");
 });
 
-test("Christmas outfits: every frame exists; other festivals keep each person's own look", () => {
+test("festival outfits: every frame exists; other festivals keep each person's own look", () => {
   const MOODS = ["", "-angry", "-shout", "-sad", "-cry", "-shock"];
   for (const id of CAST_IDS) {
-    assert.equal(castDir(id, "?fest=newyear"), `/cast/${id}`);
-    const dir = castDir(id, "?fest=xmas");
-    for (const p of CAST_POSES) for (const m of p === "sit" ? [""] : MOODS) assert.ok(existsSync(`public${dir}/${p}${m}.webp`), `${dir}/${p}${m}`);
+    assert.equal(castDir(id, "?fest=child"), `/cast/${id}`);
+    assert.equal(castDir(id, "?fest=newyear"), `/cast-newyear/${id}`);
+    for (const dir of [castDir(id, "?fest=xmas"), castDir(id, "?fest=newyear")]) for (const p of CAST_POSES) for (const m of p === "sit" ? [""] : MOODS) assert.ok(existsSync(`public${dir}/${p}${m}.webp`), `${dir}/${p}${m}`);
   }
   assert.match(castUrl(CAST_IDS[0], "sit"), /\/sit\.webp$/);
 });

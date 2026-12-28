@@ -32,7 +32,7 @@ import { startFacing } from "./face-motion";
 // Telegram joke box — and real-work moments (new job, all acknowledged, day
 // cleared) jump the queue.
 const ROTATION = ["act", "scene", "act", "gag", "act", "extra"] as const;
-type SceneMeta = { key: string; kind?: string; fest?: string[]; earth?: boolean; badge?: boolean; all?: boolean; n?: number; pai?: boolean; dir?: boolean; nat?: boolean };
+type SceneMeta = { key: string; kind?: string; fest?: string[]; earth?: boolean; badge?: boolean; all?: boolean; n?: number; pai?: boolean; dir?: boolean; nat?: boolean; kook?: boolean };
 type Job = { key: "W1" | "W2" | "W3"; roles: string[]; data: Record<string, unknown> };
 type Joke = { id: string; personId: string; name: string; setup: string; punch: string };
 const SERIAL_EVERY_MIN = 25;
@@ -53,6 +53,7 @@ const TEAM_FOR_GAG = ["00000000-0000-0000-0000-000000000503", "00000000-0000-000
 const PAI = "00000000-0000-0000-0000-000000000501";
 const HEAD = "774174ff-e0cc-4bc5-922e-13fd1b05750d"; // คุณสมัชชา — ผู้กำกับกองถ่าย
 const KAE = "00000000-0000-0000-0000-000000000506"; // แข — กวางเรนเดียร์ในชุดคริสต์มาส
+const KOOK = "00000000-0000-0000-0000-000000000503"; // กุ๊ก — จรวดพลุในชุดปีใหม่
 const NAT = "00000000-0000-0000-0000-000000000504"; // นัท — ลุคนางเงือก
 /** ซิตคอมออฟฟิศ ปชส. skits K1–K9 (owner, 12 Nov 2026: "ฝึกทำแก็กตลกไว้"): the ones listed here
  *  share the anime-scene slot (owner the same day: "ได้ทั้งหมด"). New skits start as previews
@@ -280,6 +281,7 @@ export function TvCast({ still, people, off, events = [], festival = null, away 
         return cast.filter((id) => notPai(id) && id !== NAT).length >= 2;
       }
       if (s.fest && !isFest(s)) return false;
+      if (s.kook && !cast.includes(KOOK)) return false;
       if (s.kind === "serial") return gagsOn && cast.filter((id) => id !== EARTH_ID && notPai(id)).length >= 2;
       if (s.earth) return gagsOn;
       if (s.badge) return holders.size > 0;
@@ -354,11 +356,19 @@ export function TvCast({ still, people, off, events = [], festival = null, away 
         bump(deer === KAE ? [EARTH_ID, KAE] : [EARTH_ID]);
         return { i, roles: [EARTH_ID, deer, ...kids], data: {} };
       }
+      if (s.kook) {
+        const fans = pick(2, (id) => id !== KOOK && notPai(id));
+        if (!fans) return null;
+        bump([KOOK]);
+        return { i, roles: [KOOK, ...fans], data: {} };
+      }
       if (s.fest && s.all) {
         const f = festRef.current?.key;
         const greet = f === "xmas" || s.fest.includes("xmas") ? "Merry Christmas 🎄" : f === "cny" ? "ซินเจียยู่อี่ ซินนี้ฮวดไช้ 🧧" : `สวัสดีปีใหม่ ${(festRef.current?.chip.match(/\d{4}/) ?? [String(new Date().getFullYear() + 544)])[0]} 🎆`;
         bump(cast);
-        return { i, roles: shuffle(cast), data: { greet } };
+        // The New Year parade is led by แข, the goat of ปีมะแม.
+        const line = shuffle(cast);
+        return { i, roles: s.key === "FN4" && line.includes(KAE) ? [KAE, ...line.filter((id) => id !== KAE)] : line, data: { greet } };
       }
       if (s.earth) { bump([EARTH_ID]); return { i, roles: [EARTH_ID], data: {} }; }
       if (s.all) { bump(cast); return { i, roles: shuffle(cast), data: {} }; }
