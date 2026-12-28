@@ -22,6 +22,10 @@ export type Prefs = Record<string, NotifyKind[]>;
 
 const SAMATCHA = "774174ff-e0cc-4bc5-922e-13fd1b05750d";
 const EARTH = "00000000-0000-0000-0000-000000000502";
+const PAI = "00000000-0000-0000-0000-000000000501";
+/** ผู้ใหญ่: work messages only, whatever is stored (owner, 28 Dec 2026: "ห้ามสร้างความรำคาญกับ
+ *  ผู้ใหญ่เด็ดขาด โดยเฉพาะพี่เอิร์ธ"). Festive notes, medals, looks, jokes and team requests never go to them. */
+export const WORK_ONLY_IDS: ReadonlySet<string> = new Set([SAMATCHA, EARTH, PAI]);
 /** Starting point until the person changes it themselves. */
 export const DEFAULT_OFF: Prefs = {
   [SAMATCHA]: ["report", "fun"], // สรุป 08:00 + ด่วน เท่านั้น (owner, 9 Dec 2026)
@@ -43,6 +47,7 @@ export function offKinds(prefs: Prefs, personId: string): NotifyKind[] {
 }
 
 export function wants(prefs: Prefs, personId: string, kind: NotifyKind): boolean {
+  if (kind === "fun" && WORK_ONLY_IDS.has(personId)) return false;
   return !offKinds(prefs, personId).includes(kind);
 }
 
@@ -85,7 +90,7 @@ export function kindsFor(watcher: boolean): NotifyKind[] {
 export const PREFS_CB = "np";
 
 export function prefsMessage(prefs: Prefs, personId: string, watcher: boolean, saved?: string): TgMessage {
-  const kinds = kindsFor(watcher);
+  const kinds = kindsFor(watcher).filter((k) => k !== "fun" || !WORK_ONLY_IDS.has(personId));
   const lines = [
     "🔔 <b>ตั้งค่าแจ้งเตือน</b>",
     "กดเพื่อเปิด/ปิดได้เลย · มีผลทันที",

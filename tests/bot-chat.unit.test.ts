@@ -404,3 +404,10 @@ test("ตั้งค่าแจ้งเตือน: น้องเห็น
   await tap(db, 505, "np|report|0");
   assert.equal(db.tables.settings.find((r: any) => r.key === "notify_prefs"), undefined);
 });
+
+test("the bot calls นัท by the name she asked for (27 Nov 2026)", async () => {
+  const { momAddr } = await import("@/lib/telegram/chat");
+  const NAT = "00000000-0000-0000-0000-000000000504";
+  assert.equal(titleFor(NAT, "นางสาวทดสอบ"), "นัทตี้");
+  assert.equal(momAddr(NAT, "นางสาวทดสอบ"), "ลูกนัทตี้");
+});

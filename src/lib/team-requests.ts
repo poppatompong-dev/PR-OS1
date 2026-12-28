@@ -20,6 +20,8 @@ export const REQ_KINDS = ["look_request", "gag_idea"] as const;
 export type ReqKind = (typeof REQ_KINDS)[number];
 
 const DAYS = 45;
+/** An open request never drops off the list just because it is old (28 Dec 2026). */
+const OPEN_DAYS = 180;
 const DONE_SHOWN_DAYS = 3;
 const BOARD_MAX = 6;
 
@@ -108,14 +110,14 @@ export function boardRequests(all: TeamRequest[], now = new Date()): TeamRequest
 }
 
 export async function loadTeamRequests(admin: SupabaseClient, now = new Date()): Promise<TeamRequest[]> {
-  const since = new Date(now.getTime() - DAYS * 86_400_000).toISOString();
+  const since = new Date(now.getTime() - OPEN_DAYS * 86_400_000).toISOString();
   const { data: reqs } = await admin
     .from("audit_logs")
     .select("id, entity_id, action, new_values, changed_at")
     .in("action", [...REQ_KINDS])
     .gte("changed_at", since)
     .order("changed_at", { ascending: false })
-    .limit(200);
+    .limit(500);
   const rows = (reqs ?? []) as ReqRow[];
   if (!rows.length) return [];
   const { data: st } = await admin
@@ -123,10 +125,12 @@ export async function loadTeamRequests(admin: SupabaseClient, now = new Date()):
     .select("entity_id, new_values, changed_at")
     .eq("action", "team_request_status")
     .in("entity_id", rows.map((r) => r.id))
+    .order("changed_at", { ascending: false })
     .limit(1000);
   const people = await getPeopleByIds(admin, [...new Set(rows.map((r) => r.entity_id))]);
   const names = new Map(people.map((p) => [p.id, nickname(p.id, p.displayName)]));
-  return foldRequests(rows, (st ?? []) as StatusRow[], names);
+  const recent = now.getTime() - DAYS * 86_400_000;
+  return foldRequests(rows, (st ?? []) as StatusRow[], names).filter((r) => (r.status !== "done" && r.status !== "dropped") || Date.parse(r.at) >= recent);
 }
 
 /** What the person hears privately. Only รอเลือก and เสร็จ are worth a message. */

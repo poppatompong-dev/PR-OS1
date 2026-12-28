@@ -19,6 +19,7 @@ import { nickname } from "@/lib/monitor/nicknames";
 import { jobIcon } from "@/lib/events/job-icon";
 import { jobStartMs, nextOfficeOpen, officeOpen } from "@/lib/notifications/office-hours";
 import { keepWanting, type NotifyKind } from "@/lib/notifications/prefs";
+import { loadWaiting, waitingButton, waitingOnly } from "@/lib/team-waiting";
 import { PART_LABEL, leaveOn, loadLeaves } from "@/lib/leaves";
 
 /** คุณสมัชชา ปาลวัตร์ หัวหน้าฝ่ายบริการและเผยแพร่วิชาการ. */
@@ -77,7 +78,7 @@ export function followUps(jobs: BriefJob[]): string[] {
 
 export const jobsListButton = (): TgButton => ({ text: "📋 เปิดรายการงาน", web_app: { url: appUrl("/liff/add-event/jobs?tg=1") } });
 
-export function buildHeadBrief(o: { greet: string; today: string; jobs: BriefJob[]; changes: BriefChange[]; away?: { today: string[]; tomorrow: string[] } }): TgMessage {
+export function buildHeadBrief(o: { greet: string; today: string; jobs: BriefJob[]; changes: BriefChange[]; away?: { today: string[]; tomorrow: string[] }; waiting?: string[] }): TgMessage {
   const tomorrow = addDays(o.today, 1);
   const todays = o.jobs.filter((j) => j.date === o.today);
   const tomorrows = o.jobs.filter((j) => j.date === tomorrow);
@@ -90,6 +91,8 @@ export function buildHeadBrief(o: { greet: string; today: string; jobs: BriefJob
   lines.push("", `🗓 <b>พรุ่งนี้</b> · ${esc(dayShort(tomorrow))} · ${tomorrows.length ? `${tomorrows.length} งาน` : "ไม่มีงาน"}`, ...tomorrows.flatMap(block));
   const fu = followUps(o.jobs);
   if (fu.length) lines.push("", `⚠️ <b>ต้องติดตาม</b> · ${fu.length} เรื่อง`, ...fu);
+  // 🙋 น้องรอคำตอบ (28 Dec 2026): admins only, see lib/team-waiting.
+  if (o.waiting?.length) lines.push("", ...o.waiting);
   if (o.changes.length) {
     const head = { add: "➕ เพิ่ม", edit: "✏️ แก้ไข/เลื่อน", cancel: "❌ ยกเลิก" } as const;
     lines.push("", "🔄 <b>ความเคลื่อนไหวตั้งแต่สรุปครั้งก่อน</b>");
@@ -102,7 +105,7 @@ export function buildHeadBrief(o: { greet: string; today: string; jobs: BriefJob
   lines.push("", "<i>✅ รับทราบ · ⏳ รอ · ⛔ ไม่สะดวก</i>");
   let text = lines.join("\n");
   if (text.length > 4000) text = `${text.slice(0, 3950)}\n…`;
-  return { text, buttons: [[jobsListButton()]] };
+  return { text, buttons: o.waiting?.length ? [[jobsListButton()], [waitingButton()]] : [[jobsListButton()]] };
 }
 
 export function hoursLeft(j: { date: string; start: string }, now = new Date()): number {
@@ -248,10 +251,19 @@ export async function runHeadDuties(admin: SupabaseClient, now = new Date()): Pr
       const people = await headRecipients(admin, "brief");
       const changes = await loadBriefChanges(admin, since, today);
       const away = await awayLines(admin, today).catch(() => undefined);
+      const waiting = await loadWaiting(admin, now).catch((e) => {
+        console.error("team-waiting", e);
+        return { lines: [] as string[], readers: [] as string[] };
+      });
       for (const p of people) {
         if (!(await claimRun(admin, `head:${today}:${p.id}`))) continue;
-        const r = await sendTelegram(p.telegramChatId!, buildHeadBrief({ greet: titleFor(p.id, p.displayName), today, jobs, changes, away }));
+        const r = await sendTelegram(p.telegramChatId!, buildHeadBrief({ greet: titleFor(p.id, p.displayName), today, jobs, changes, away, waiting: waiting.readers.includes(p.id) ? waiting.lines : [] }));
         if (r.ok) brief += 1;
+      }
+      const rest = waiting.readers.filter((id) => !people.some((p) => p.id === id));
+      for (const p of (await getPeopleByIds(admin, rest)).filter((x) => x.telegramChatId)) {
+        if (!(await claimRun(admin, `waiting:${today}:${p.id}`))) continue;
+        await sendTelegram(p.telegramChatId!, waitingOnly(waiting.lines));
       }
     }
   }
