@@ -17,7 +17,7 @@ import { lastWorkday } from "@/lib/monitor/wish-wall";
 import { officeOpen } from "@/lib/notifications/office-hours";
 import { loadPrefs, wants } from "@/lib/notifications/prefs";
 import { esc, sendTelegram, type TgMessage } from "@/lib/telegram/api";
-import { FORTUNE_BUTTON, fortuneOffer } from "@/lib/telegram/fortune";
+import { fortuneFarewellButton } from "@/lib/telegram/fortune";
 
 const DAY = 24 * 3600_000;
 /** Long enough for a job closed on Friday evening to be thanked on Monday. */
@@ -147,13 +147,14 @@ async function sendFarewell(admin: SupabaseClient, now: Date): Promise<number> {
   const [prefs, leaves] = await Promise.all([loadPrefs(admin), loadLeaves(admin)]);
   const { date } = bangkok(now);
   // The เซียมซี button rides on this message (28 Dec 2026); the farewell goes out even if that lookup fails.
-  const offer = await fortuneOffer(admin, date).catch(() => () => false);
+  const buttonFor = await fortuneFarewellButton(admin, date).catch(() => () => null);
   let sent = 0;
   for (const p of data ?? []) {
     if (p.is_active === false || !wants(prefs, p.id, "fun")) continue;
     // Someone already on leave still gets it, without a sound.
     const silent = Boolean(leaveOn(leaves, p.id, date));
-    if (await sendOnce(admin, `fest:bye:${date.slice(0, 4)}:${p.id}`, Number(p.telegram_chat_id), { ...FAREWELL, silent, ...(offer(p.id) ? { buttons: [[FORTUNE_BUTTON]] } : {}) })) sent++;
+    const button = buttonFor(p.id);
+    if (await sendOnce(admin, `fest:bye:${date.slice(0, 4)}:${p.id}`, Number(p.telegram_chat_id), { ...FAREWELL, silent, ...(button ? { buttons: [[button]] } : {}) })) sent++;
   }
   return sent;
 }

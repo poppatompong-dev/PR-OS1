@@ -105,6 +105,11 @@ export async function editTelegram(chatId: number | string, messageId: number, m
   return res.ok ? { ok: true } : { ok: false, error: res.error, status: res.status };
 }
 
+/** Change only the buttons; works on a photo message too, where editMessageText does not. */
+export async function editTelegramButtons(chatId: number | string, messageId: number, buttons: TgButton[][]): Promise<void> {
+  await call("editMessageReplyMarkup", { chat_id: chatId, message_id: messageId, reply_markup: { inline_keyboard: buttons } });
+}
+
 /** The small toast after a button tap; must be answered or the button spins. */
 export async function answerCallback(callbackId: string, text?: string): Promise<void> {
   await call("answerCallbackQuery", { callback_query_id: callbackId, ...(text ? { text: text.slice(0, 190) } : {}) });

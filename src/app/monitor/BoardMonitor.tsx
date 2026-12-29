@@ -34,6 +34,7 @@ import { FestivalLayer, FestivalStage } from "./FestivalLayer";
 import { TvJokeAd, type AdJoke } from "./TvJokeAd";
 import { TvDayEdge } from "./TvDayEdge";
 import { TvOffWork } from "./TvOffWork";
+import { TvFortune } from "./TvFortune";
 import { TvNewYear } from "./TvNewYear";
 import { countdownText, greetYear, nyTicker, offText } from "@/lib/monitor/new-year";
 import { TvYearRecap } from "./TvYearRecap";
@@ -614,6 +615,7 @@ export function BoardMonitor({ linkable = false, staticMode = false, theme = "a"
       <TvDayEdge events={events} still={staticMode} team={castPeople} off={team.off} />
       <TvOffWork still={staticMode} events={events} team={castPeople} off={team.off} />
       <TvNewYear on={newYear} still={staticMode} events={events} team={castPeople} off={team.off} />
+      <TvFortune slips={wall.slips} still={staticMode} events={events} off={team.off} />
       <TvYearRecap events={events} still={staticMode} team={castPeople} off={team.off} />
     </div>
   );

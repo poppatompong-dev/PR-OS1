@@ -1,0 +1,26 @@
+/* ใบเซียมซีบนจอทีวี (29 Dec 2026). Only opacity and transform move, for the 1 GB TV box. */
+.bm > .tv-ft, .tv-ft { position: fixed !important; inset: 0; width: 100vw; height: 100vh; z-index: 46 !important; margin: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .8s ease; color: #fff; background: #9c1c3c; --u: min(calc(100vw / 1920), calc(100vh / 1080)); }
+.tv-ft.is-on { opacity: 1; }
+.tv-ft .th-nb { white-space: nowrap; }
+.tv-ft-rays { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tv-ft h2 { position: absolute; left: 0; right: 0; top: calc(26 * var(--u)); margin: 0; display: flex; align-items: center; justify-content: center; gap: calc(34 * var(--u)); font-size: calc(80 * var(--u)); font-weight: 800; line-height: 1.4; }
+.tv-ft h2 .tv-ft-cup { height: calc(120 * var(--u)); width: auto; }
+.tv-ft-row { position: absolute; left: calc(60 * var(--u)); right: calc(60 * var(--u)); top: calc(172 * var(--u)); bottom: calc(30 * var(--u)); display: flex; justify-content: center; gap: calc(40 * var(--u)); }
+.tv-ft figure { flex: 1 1 0; min-width: 0; max-width: calc(600 * var(--u)); margin: 0; display: flex; flex-direction: column; align-items: center; opacity: 0; transform: translateY(calc(50 * var(--u))); transition: opacity .6s ease, transform .6s ease; }
+.tv-ft.is-on figure { opacity: 1; transform: none; }
+.tv-ft-card { position: relative; width: 100%; height: calc(410 * var(--u)); }
+.tv-ft-back, .tv-ft-face { position: absolute; inset: 0; box-sizing: border-box; border-radius: calc(34 * var(--u)); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; transition: transform .35s ease-in; }
+.tv-ft-back { background: #ffd166; border: calc(12 * var(--u)) solid #fff4d6; }
+.tv-ft-back .tv-ft-cup { height: calc(270 * var(--u)); width: auto; }
+.tv-ft-face { padding: calc(16 * var(--u)) calc(26 * var(--u)); background: #fffaf0; border: calc(12 * var(--u)) solid var(--bg); color: var(--deep); transform: scaleX(0); }
+.is-open > .tv-ft-card > .tv-ft-back { transform: scaleX(0); }
+.is-open > .tv-ft-card > .tv-ft-face { transform: none; transition: transform .35s ease-out .35s; }
+.tv-ft-face > span { flex: none; display: grid; place-items: center; width: calc(128 * var(--u)); height: calc(128 * var(--u)); border-radius: 50%; background: var(--spot); font-size: calc(78 * var(--u)); line-height: 1; }
+.tv-ft-face h3 { margin: calc(4 * var(--u)) 0 0; font-size: calc(66 * var(--u)); font-weight: 800; line-height: 1.4; white-space: nowrap; }
+.tv-ft-face p { margin: 0; font-size: calc(36 * var(--u)); font-weight: 600; line-height: 1.45; text-wrap: balance; }
+.tv-ft-who { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.tv-ft-me { position: relative; flex: 1; min-height: 0; width: 100%; }
+.tv-ft-me img { position: absolute; left: 50%; bottom: calc(-22 * var(--u)); height: 112%; width: auto; max-width: none; transform: translateX(-50%); }
+.tv-ft-me img.is-away { opacity: 0; }
+.tv-ft-me img.is-face { height: calc(240 * var(--u)); width: calc(240 * var(--u)); border-radius: 50%; object-fit: cover; background: #fff; }
+.tv-ft figcaption { margin-top: calc(6 * var(--u)); padding: calc(2 * var(--u)) calc(38 * var(--u)); border-radius: 99px; background: #ffd166; color: #7d1230; font-size: calc(46 * var(--u)); font-weight: 800; line-height: 1.45; }

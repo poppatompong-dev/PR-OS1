@@ -6,9 +6,9 @@ import { existsSync } from "node:fs";
 import { mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { captureFetch, fakeDb } from "./helpers/fake-db";
-import { FORTUNES, fortuneSeason, fortuneTicker } from "@/lib/monitor/fortune";
+import { FORTUNES, fortuneAirs, fortunePageAt, fortuneSeason, fortuneTicker } from "@/lib/monitor/fortune";
 import { runFestiveNotes } from "@/lib/notifications/festive";
-import { drawFortune, fortuneMessage, fortuneReminder, isFortuneCommand, sendFortune } from "@/lib/telegram/fortune";
+import { drawFortune, fortuneMessage, fortuneReminder, isFortuneCommand, loadShownSlips, sendFortune, setFortuneShown } from "@/lib/telegram/fortune";
 import { handleTelegramUpdate } from "@/lib/telegram/webhook";
 
 const EARTH = "00000000-0000-0000-0000-000000000502"; // "fun" is off by default
@@ -110,11 +110,59 @@ test("offered only in messages that go out anyway, never to someone who has a sl
   } finally { f.restore(); }
   const markup = (chat: number) => JSON.stringify(f.calls.find((c) => c.body.chat_id === chat)?.body.reply_markup ?? null);
   assert.match(markup(1), /ft\|draw/);
-  assert.equal(markup(2), "null");
+  assert.match(markup(2), /ft\|show/); // has a slip: offered the TV instead
   assert.deepEqual(f.calls.map((c) => c.body.chat_id), [1, 2]);
   const line = await fortuneReminder(db, "2027-01-04");
   assert.match(line("a")!, /เซียมซี/);
   assert.equal(line("b"), null);
   for (const id of [EARTH, HEAD, PAI]) assert.equal(line(id), null);
   assert.equal((await fortuneReminder(db, "2027-01-05"))("a"), null);
+});
+
+test("on the TV: only who pressed 📺, never a senior; 🙈 takes it down", async () => {
+  mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-29T15:00:00+07:00") });
+  const db = fakeDb(seed());
+  const f = captureFetch();
+  let n = 0;
+  const press = async (chat: number, data: string) => {
+    const k = f.calls.length;
+    await handleTelegramUpdate({ admin: db }, { update_id: ++n, callback_query: { id: "q", from: { id: chat }, data, message: { message_id: 7, chat: { id: chat, type: "private" } } } });
+    mock.timers.tick(1000);
+    return f.calls.slice(k);
+  };
+  const onTv = async () => (await loadShownSlips(db)).map((x) => x.personId);
+  try {
+    assert.match((await press(1, "ft|show"))[0].body.text, /ยังไม่มีใบ/);
+    assert.deepEqual(await onTv(), []);
+    for (const chat of [1, 2, 4]) await press(chat, "ft|draw");
+    assert.deepEqual(await onTv(), []); // drawing alone shows nothing
+    const shown = await press(1, "ft|show");
+    assert.match(shown[1].url, /editMessageReplyMarkup$/);
+    assert.match(JSON.stringify(shown[1].body), /ft\|hide/);
+    await press(1, "ft|show");
+    const [slip] = await loadShownSlips(db);
+    assert.deepEqual([slip.personId, slip.no], ["a", (await drawFortune(db, "a", S)).slip.no]);
+    assert.match(JSON.stringify((await press(1, "ft|draw"))[1].body), /ft\|hide/); // asked again: now offers to take it down
+    await press(4, "ft|show"); // a senior
+    assert.deepEqual(await onTv(), ["a"]);
+    assert.doesNotMatch(JSON.stringify((await press(4, "ft|draw"))[1].body), /ft\|/);
+    await press(1, "ft|hide");
+    assert.deepEqual(await onTv(), []);
+    assert.equal((await drawFortune(db, "a", S)).again, true); // the slip itself is kept
+    await press(1, "ft|show");
+    assert.deepEqual(await loadShownSlips(db, "2027-01-09"), []);
+    assert.equal((await setFortuneShown(db, "b", true, "2027-01-09")).button, null);
+  } finally {
+    f.restore();
+    mock.timers.reset();
+  }
+});
+
+test("on the TV: hours, clear of the last day's countdown, pages by the clock", () => {
+  assert.equal(fortuneAirs("2026-12-28", 600), false);
+  assert.equal(fortuneAirs("2026-12-29", 18 * 60), true);
+  assert.equal(fortuneAirs("2026-12-30", 16 * 60 - 1), true);
+  assert.equal(fortuneAirs("2026-12-30", 16 * 60), false);
+  assert.equal(fortuneAirs("2027-01-04", 6 * 60), false);
+  assert.deepEqual([0, 15, 30].map((m) => fortunePageAt(m * 60_000, 2)), [0, 1, 0]);
 });

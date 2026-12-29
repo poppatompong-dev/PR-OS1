@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState } from "react";
 import { avatarUrl, hasAvatar } from "@/lib/avatars";
 import { CAST_IDS, castUrl } from "@/lib/monitor/cast";
+import type { ShownSlip } from "@/lib/monitor/fortune";
 import { bangkokNow } from "@/lib/monitor/thai-time";
 import type { MonitorEvent } from "@/lib/monitor/types";
 import { WISH_EVERY_MIN, WISH_SECONDS, wallOpen, wishPageAt, wishPages, wishSeason, type Wish } from "@/lib/monitor/wish-wall";
@@ -31,9 +32,9 @@ const DEMO_TEXTS = [
 const demoName = (k: number) => `คนที่ ${k + 1}`;
 const isDemo = () => new URLSearchParams(window.location.search).get("wish") === "demo";
 
-/** Wishes so far. Asks the server only in season, every 10 min before the wall opens and every 5 after. */
-export function useWishes(today: string): { count: number; wishes: Wish[]; be: number } {
-  const [data, setData] = useState<{ count: number; wishes: Wish[] }>({ count: 0, wishes: [] });
+/** Wishes so far, and the เซียมซี slips people chose to show. Asks the server only in season, every 10 min before the wall opens and every 5 after. */
+export function useWishes(today: string): { count: number; wishes: Wish[]; slips: ShownSlip[]; be: number } {
+  const [data, setData] = useState<{ count: number; wishes: Wish[]; slips: ShownSlip[] }>({ count: 0, wishes: [], slips: [] });
   const [demo, setDemo] = useState(false);
   const season = today ? wishSeason(today) : null;
   const on = !!season;
@@ -41,14 +42,14 @@ export function useWishes(today: string): { count: number; wishes: Wish[]; be: n
   useEffect(() => {
     if (isDemo()) {
       setDemo(true);
-      setData({ count: 0, wishes: CAST_IDS.map((personId, k) => ({ personId, name: demoName(k), text: DEMO_TEXTS[k % DEMO_TEXTS.length] })) });
+      setData({ count: 0, wishes: CAST_IDS.map((personId, k) => ({ personId, name: demoName(k), text: DEMO_TEXTS[k % DEMO_TEXTS.length] })), slips: [] });
       return;
     }
-    if (!on) return setData({ count: 0, wishes: [] });
+    if (!on) return setData({ count: 0, wishes: [], slips: [] });
     const load = () =>
       fetch("/api/monitor/wishes")
         .then((r) => (r.ok ? r.json() : null))
-        .then((j: { count?: number; wishes?: Wish[] } | null) => j && setData({ count: j.count ?? 0, wishes: Array.isArray(j.wishes) ? j.wishes : [] }))
+        .then((j: { count?: number; wishes?: Wish[]; slips?: ShownSlip[] } | null) => j && setData({ count: j.count ?? 0, wishes: Array.isArray(j.wishes) ? j.wishes : [], slips: Array.isArray(j.slips) ? j.slips : [] }))
         .catch(() => undefined);
     load();
     const id = window.setInterval(load, (open ? 5 : 10) * 60_000);

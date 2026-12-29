@@ -57,6 +57,18 @@ export function fortuneSeason(day: string): FortuneSeason | null {
   return day >= from && day <= to ? { be: year + 544, from, to, firstDayBack: firstWorkday(year + 1) } : null;
 }
 
+/** A slip on the TV: only of someone who pressed the button for it (owner, 29 Dec 2026). */
+export type ShownSlip = { personId: string; name: string; no: number };
+
+/** Slips on the TV: up to three at a time, by the clock like the wishes, but far less often. */
+export const FORTUNE_EVERY_MIN = 15;
+export const FORTUNE_SECONDS = 17;
+export const fortunePageAt = (nowMs: number, pages: number): number => (pages > 0 ? Math.floor(nowMs / (FORTUNE_EVERY_MIN * 60_000)) % pages : 0);
+
+/** 07:00–19:00; on the last working day only until 16:00, so the way to the 16:30 countdown is clear. */
+export const fortuneAirs = (day: string, minutes: number): boolean =>
+  fortuneSeason(day) !== null && minutes >= 7 * 60 && minutes < (day === lastWorkday(day.slice(0, 4)) ? 16 : 19) * 60;
+
 /** Ticker line on the TV; null outside the season. */
 export const fortuneTicker = (day: string): string | null =>
-  fortuneSeason(day) ? '🥢 เซียมซีปีใหม่ · พิมพ์ "เซียมซี" ในแชทบอท เสี่ยงทายได้คนละใบ ถึง 8 ม.ค.' : null;
+  fortuneSeason(day) ? '🥢 เซียมซีปีใหม่ · พิมพ์ "เซียมซี" ในแชทบอท ได้คนละใบ แล้วกดปุ่มให้ใบของคุณขึ้นจอนี้ได้ ถึง 8 ม.ค.' : null;
