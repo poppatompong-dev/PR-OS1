@@ -58,7 +58,7 @@ test("festival outfits: every frame exists; other festivals keep each person's o
   const MOODS = ["", "-angry", "-shout", "-sad", "-cry", "-shock"];
   for (const id of CAST_IDS) {
     assert.equal(castDir(id, "?fest=child"), `/cast/${id}`);
-    assert.equal(castDir(id, "?fest=newyear"), `/cast-newyear/${id}`);
+    assert.equal(castDir(id, "?fest=newyear"), `/cast-newyear${id.startsWith("dd5a7eb4") ? "-v2" : ""}/${id}`);
     for (const dir of [castDir(id, "?fest=xmas"), castDir(id, "?fest=newyear")]) for (const p of CAST_POSES) for (const m of p === "sit" ? [""] : MOODS) assert.ok(existsSync(`public${dir}/${p}${m}.webp`), `${dir}/${p}${m}`);
   }
   assert.match(castUrl(CAST_IDS[0], "sit"), /\/sit\.webp$/);

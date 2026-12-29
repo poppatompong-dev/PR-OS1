@@ -28,12 +28,20 @@ const OUTFITS: Partial<Record<FestivalKey, { dir: string; ids: Set<string> }>> =
   newyear: { dir: "/cast-newyear", ids: new Set(CAST_IDS) },
 };
 
+/** Someone's own pick in place of the festival outfit. A new folder, because the TV keeps old art for days. */
+const OWN_OUTFIT: Partial<Record<FestivalKey, Record<string, string>>> = {
+  // scripts/looks/pat_red.py: ภัส asked for a red skirt and a red hair bow (23 Dec 2026).
+  newyear: { "dd5a7eb4-d62a-45bc-b11b-33dae93d6b49": "/cast-newyear-v2" },
+};
+
 /** The folder with this person's frames today. Festival outfits go on and come off with the
  *  theme, so nobody's own look is overwritten. /tv?fest=xmas or ?fest=newyear previews them. */
 export function castDir(id: string, search = typeof window === "undefined" ? "" : window.location.search): string {
   const asked = new URLSearchParams(search).get("fest") ?? undefined;
   const fest = isFestivalKey(asked) ? asked : festivalFor(bangkokNow().iso)?.key;
   const outfit = fest ? OUTFITS[fest] : undefined;
+  const own = fest ? OWN_OUTFIT[fest]?.[id] : undefined;
+  if (own) return `${own}/${id}`;
   return outfit?.ids.has(id) ? `${outfit.dir}/${id}` : `/cast/${id}`;
 }
 
