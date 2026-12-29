@@ -106,6 +106,18 @@ export async function editTelegram(chatId: number | string, messageId: number, m
 }
 
 /** Change only the buttons; works on a photo message too, where editMessageText does not. */
+/** New words under a picture already sent. "not modified" (a double tap) counts as done. */
+export async function editTelegramCaption(chatId: number | string, messageId: number, m: TgMessage): Promise<boolean> {
+  const res = await call("editMessageCaption", {
+    chat_id: chatId,
+    message_id: messageId,
+    caption: m.text.slice(0, 1024),
+    parse_mode: "HTML",
+    reply_markup: { inline_keyboard: m.buttons ?? [] },
+  });
+  return res.ok || /not modified/i.test(res.error ?? "");
+}
+
 export async function editTelegramButtons(chatId: number | string, messageId: number, buttons: TgButton[][]): Promise<void> {
   await call("editMessageReplyMarkup", { chat_id: chatId, message_id: messageId, reply_markup: { inline_keyboard: buttons } });
 }

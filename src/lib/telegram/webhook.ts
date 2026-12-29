@@ -52,7 +52,7 @@ import { Q_TAG, answerQuestion, forwardQuestion, holdNow, isChatter, jokeHintTex
 import { TRIAL_STEPS, markTrial, trialDone } from "@/lib/trial";
 import { WISH_CB, WISH_CLOSED, WISH_WAIT_MIN, asksSomething, parseWishCommand, removeWish, submitWish, wishPrompt } from "@/lib/telegram/wishes";
 import { wishSeason } from "@/lib/monitor/wish-wall";
-import { FORTUNE_CB, isFortuneCommand, sendFortune, setFortuneShown } from "@/lib/telegram/fortune";
+import { FORTUNE_CB, fortuneButtons, isFortuneCommand, sendFortune, setFortuneShown } from "@/lib/telegram/fortune";
 import { JOKE_PROMPT, decideJoke, parseJokeCommand, submitJoke } from "@/lib/tv-jokes";
 import { REQ_STATUSES, REQ_STATUS_ICON, REQ_STATUS_TH, isAdminOf, setRequestStatus, tellAdminsRequest } from "@/lib/team-requests";
 import {
@@ -117,7 +117,7 @@ export type TgUpdate = {
     id: string;
     from: { id: number };
     data?: string;
-    message?: { message_id: number; chat: { id: number; type: string } };
+    message?: { message_id: number; chat: { id: number; type: string }; reply_markup?: unknown };
   };
 };
 
@@ -703,11 +703,11 @@ async function handleCallback(ctx: Ctx, q: NonNullable<TgUpdate["callback_query"
     if (p.id === "show" || p.id === "hide") {
       const r = await setFortuneShown(ctx.admin, person.id, p.id === "show");
       await answerCallback(q.id, r.toast);
-      if (r.button && messageId) await editTelegramButtons(chatId, messageId, [[r.button]]);
+      if (r.button && messageId) await editTelegramButtons(chatId, messageId, fortuneButtons(r.button, q.message?.reply_markup));
       return;
     }
     await answerCallback(q.id, "🥢 เขย่า… เขย่า… ได้แล้วครับ");
-    await sendFortune(ctx.admin, chatId, person.id);
+    await sendFortune(ctx.admin, chatId, person.id, undefined, p.id === "again" ? messageId : null);
     return;
   }
 

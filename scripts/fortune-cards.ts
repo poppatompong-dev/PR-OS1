@@ -1,4 +1,5 @@
-// Draws public/fortune/<no>.jpg from the words in src/lib/monitor/fortune.ts (เซียมซีปีใหม่).
+// Draws public/fortune-v2/<no>.jpg from the slips in src/lib/monitor/fortune.ts (เซียมซีปีใหม่).
+// Only icon, number and title: the prediction and tip change each time and go in the message.
 //   npx -y tsx@4.19.2 scripts/fortune-cards.ts      (needs playwright with chromium, and an emoji font)
 import { mkdirSync, readFileSync } from "node:fs";
 import { FORTUNES } from "../src/lib/monitor/fortune";
@@ -19,9 +20,6 @@ const LOOKS = [
   ["#2f8fe0", "#55a8ee", "#114a85", "#ffc94d"],
 ];
 
-// Lines turn only at the spaces between phrases, so no Thai word is cut (ๆ stays with its word).
-const words = (t: string) => t.replace(/ ๆ/g, "\u00a0ๆ").replace(/ (\d+) /g, "\u00a0$1\u00a0").split(" ").map((x) => `<span>${x}</span>`).join(" ");
-
 function card(i: number): string {
   const f = FORTUNES[i];
   const [bg, ray, deep, pop] = LOOKS[i % LOOKS.length];
@@ -38,26 +36,24 @@ function card(i: number): string {
   .slip{position:absolute;left:90px;right:90px;top:80px;bottom:80px;background:#fffaf0;border-radius:56px;box-shadow:0 18px 0 ${deep}55;padding:34px}
   .in{height:100%;border:6px solid ${bg};border-radius:36px;display:flex;flex-direction:column;align-items:center;text-align:center;padding:44px 44px 40px}
   .k{font-size:46px;font-weight:700;background:${bg};color:#fff;padding:10px 44px 14px;border-radius:99px}
-  .pic{position:relative;width:340px;height:340px;margin:34px 0 14px;border-radius:50%;background:${pop};display:grid;place-items:center;font-size:190px;line-height:1}
+  .pic{position:relative;width:470px;height:470px;margin:70px 0 40px;border-radius:50%;background:${pop};display:grid;place-items:center;font-size:265px;line-height:1}
   .no{position:absolute;right:-74px;top:-4px;width:130px;height:130px;border-radius:50%;background:${deep};color:#fff;font-size:30px;line-height:1.05;display:flex;flex-direction:column;align-items:center;justify-content:center}.no b{font-size:60px;line-height:1}
-  .cup{position:absolute;left:-150px;bottom:-10px;width:170px}
-  span{display:inline-block;white-space:nowrap}
-  h1{font-size:92px;line-height:1.35;font-weight:700}
-  p{font-size:47px;line-height:1.5;margin-top:6px;text-wrap:balance}
-  .tip{margin-top:auto;width:100%;background:${pop}55;border-radius:30px;padding:20px 28px 24px;font-size:39px;line-height:1.45;text-wrap:balance}.tip b{display:block;font-size:34px}
-  </style><svg class="bg" viewBox="0 0 1080 1350">${rays}${confetti}</svg><div class="slip"><div class="in"><div class="k">เซียมซีปีใหม่</div><div class="pic">${f.icon}${cup}<div class="no">ใบที่<b>${f.no}</b></div></div><h1>${f.title}</h1><p>${words(f.text)}</p><div class="tip"><b>✨ เคล็ดเสริมดวง</b>${words(f.tip)}</div></div></div>`;
+  .cup{position:absolute;left:-165px;bottom:-20px;width:205px}
+  h1{font-size:104px;line-height:1.4;font-weight:700;white-space:nowrap}
+  .tip{margin-top:auto;width:100%;background:${pop}55;border-radius:30px;padding:20px 28px 24px;font-size:39px;line-height:1.45;text-wrap:balance}
+  </style><svg class="bg" viewBox="0 0 1080 1350">${rays}${confetti}</svg><div class="slip"><div class="in"><div class="k">เซียมซีปีใหม่</div><div class="pic">${f.icon}${cup}<div class="no">ใบที่<b>${f.no}</b></div></div><h1${f.title.length > 15 ? " style=\"font-size:88px\"" : ""}>${f.title}</h1><div class="tip">คำทำนายกับเคล็ดอยู่ใต้ภาพ<br>เขย่าอีกครั้ง ได้คำใหม่ทุกรอบ</div></div></div>`;
 }
 
 async function main() {
-  mkdirSync("public/fortune", { recursive: true });
+  mkdirSync("public/fortune-v2", { recursive: true });
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1080, height: 1350 } });
   for (let i = 0; i < FORTUNES.length; i++) {
     await page.setContent(`<!doctype html><html lang="th"><body>${card(i)}</body></html>`);
     await page.evaluate(() => document.fonts.ready);
-    const over = await page.evaluate(() => { const e = document.querySelector(".in")!; return e.scrollHeight > e.clientHeight || e.scrollWidth > e.clientWidth || [...e.querySelectorAll("span")].some((x) => x.getBoundingClientRect().width > 760) || document.querySelector("h1")!.getClientRects().length > 1; });
+    const over = await page.evaluate(() => { const e = document.querySelector(".in")!; return e.scrollHeight > e.clientHeight || e.scrollWidth > e.clientWidth || document.querySelector("h1")!.scrollWidth > 780; });
     if (over) throw new Error(`slip ${i + 1}: words do not fit`);
-    await page.screenshot({ path: `public/fortune/${i + 1}.jpg`, type: "jpeg", quality: 82 });
+    await page.screenshot({ path: `public/fortune-v2/${i + 1}.jpg`, type: "jpeg", quality: 82 });
   }
   await browser.close();
 }

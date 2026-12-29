@@ -2,7 +2,7 @@
 
 // ใบเซียมซีบนจอทีวี (owner, 29 Dec 2026): the slips of the people who pressed 📺 in the bot, up to
 // three at a time. They come in face down and turn over one by one, each beside its owner's
-// cartoon, so the room can guess and tease. 17 s every 15 minutes, the pages by the clock.
+// cartoon, so the room can guess and tease. The title is theirs; the words under it change each round. 17 s every 15 minutes, the pages by the clock.
 // Gives way to everything else: waits a minute and a half after another show, never within 30 min
 // of a job, and stops at 16:00 on the last working day (countdown at 16:29).
 // Only opacity and transform move, so it runs in โหมดเบา too.
@@ -11,7 +11,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { avatarUrl, hasAvatar } from "@/lib/avatars";
 import { CAST_IDS, castUrl } from "@/lib/monitor/cast";
-import { FORTUNES, FORTUNE_EVERY_MIN, FORTUNE_SECONDS, fortuneAirs, fortunePageAt, type ShownSlip } from "@/lib/monitor/fortune";
+import { FORTUNES, FORTUNE_EVERY_MIN, FORTUNE_SECONDS, fortuneAirs, fortunePageAt, fortuneTvText, type ShownSlip } from "@/lib/monitor/fortune";
 import { bangkokNow } from "@/lib/monitor/thai-time";
 import type { MonitorEvent } from "@/lib/monitor/types";
 import { wishPages } from "@/lib/monitor/wish-wall";
@@ -65,7 +65,7 @@ function Cup() {
 }
 
 export function TvFortune({ slips, still, events, off }: { slips: ShownSlip[]; still: boolean; events: MonitorEvent[]; off: Set<string> }) {
-  const [page, setPage] = useState<ShownSlip[] | null>(null);
+  const [page, setPage] = useState<Array<ShownSlip & { text: string }> | null>(null);
   const [on, setOn] = useState(false);
   const [turned, setTurned] = useState(0);
   const ref = useRef({ slips, events, n: 0 });
@@ -98,7 +98,9 @@ export function TvFortune({ slips, still, events, off }: { slips: ShownSlip[]; s
       const pages = wishPages(demo ? DEMO : r.slips);
       if (!pages.length) return next(60);
       html.dataset.tvShow = "fortune";
-      const p = pages[demo ? r.n++ % pages.length : fortunePageAt(Date.now(), pages.length)];
+      const n = demo ? r.n++ : 0; // the demo turns page and words every time
+      const p = pages[demo ? n % pages.length : fortunePageAt(Date.now(), pages.length)]
+        .map((x) => ({ ...x, text: fortuneTvText(x.no, demo ? n * FORTUNE_EVERY_MIN * 60_000 : Date.now(), pages.length) }));
       setTurned(0);
       setPage(p);
       later(80, () => setOn(true));
@@ -142,7 +144,7 @@ export function TvFortune({ slips, still, events, off }: { slips: ShownSlip[]; s
                 <div className="tv-ft-face">
                   <span>{slip.icon}</span>
                   <h3>{slip.title}</h3>
-                  <p><ThaiText text={slip.text} /></p>
+                  <p><ThaiText text={w.text} /></p>
                 </div>
               </div>
               <div className="tv-ft-who">

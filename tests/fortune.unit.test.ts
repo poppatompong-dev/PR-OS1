@@ -6,9 +6,11 @@ import { existsSync } from "node:fs";
 import { mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { captureFetch, fakeDb } from "./helpers/fake-db";
-import { FORTUNES, fortuneAirs, fortunePageAt, fortuneSeason, fortuneTicker } from "@/lib/monitor/fortune";
+import { FORTUNE_TEXTS } from "@/lib/monitor/fortune-texts";
+import { FORTUNES, fortuneAirs, fortunePageAt, fortuneSeason, fortuneTicker, fortuneTvText } from "@/lib/monitor/fortune";
 import { runFestiveNotes } from "@/lib/notifications/festive";
-import { drawFortune, fortuneMessage, fortuneReminder, isFortuneCommand, loadShownSlips, sendFortune, setFortuneShown } from "@/lib/telegram/fortune";
+import { drawFortune, fortuneMessage, fortuneReminder, isFortuneCommand, loadShownSlips, nthOf, sendFortune, setFortuneShown, tipsFor, withWords } from "@/lib/telegram/fortune";
+import { TIP_TOPICS } from "@/lib/telegram/fortune-tips";
 import { handleTelegramUpdate } from "@/lib/telegram/webhook";
 
 const EARTH = "00000000-0000-0000-0000-000000000502"; // "fun" is off by default
@@ -31,9 +33,79 @@ test("slips: numbered, no repeats, a picture for each, short enough for a captio
   for (const k of ["title", "text", "tip", "icon"] as const) assert.equal(new Set(FORTUNES.map((f) => f[k])).size, 24, k);
   FORTUNES.forEach((f, i) => {
     assert.equal(f.no, i + 1);
-    assert.ok(existsSync(`public/fortune/${f.no}.jpg`), `picture ${f.no}`);
+    assert.ok(existsSync(`public/fortune-v2/${f.no}.jpg`), `picture ${f.no}`);
     assert.ok(fortuneMessage(S, f, true).text.length < 1024);
   });
+});
+
+test("words: many for each slip, none used twice, short enough for the TV card; every tip has a source", () => {
+  const all = Object.values(FORTUNE_TEXTS).flat();
+  assert.equal(new Set(all).size, all.length);
+  for (const f of FORTUNES) {
+    assert.ok(FORTUNE_TEXTS[f.no].length >= 15, `slip ${f.no}`);
+    assert.ok(tipsFor(f).length >= 13, `tips ${f.no}: ${tipsFor(f).length}`);
+  }
+  for (const t of all) assert.ok(t.replace(/[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]/g, "").length <= 56, t);
+  const tips = Object.values(TIP_TOPICS).flatMap((t) => t.tips);
+  assert.equal(new Set(tips).size, tips.length);
+  for (const [k, t] of Object.entries(TIP_TOPICS)) assert.ok(t.from.length && t.from.every((u) => u.startsWith("https://")), k);
+});
+
+test("asking again: same slip, other words, none twice until the list runs out, nor twice in a row", async () => {
+  for (const list of [["a", "b", "c"], FORTUNE_TEXTS[1]]) for (let p = 0; p < 40; p++) {
+    const seen = Array.from({ length: list.length * 6 }, (_, n) => nthOf(list, `p${p}`, n));
+    assert.equal(seen[0], list[0]);
+    for (let r = 0; r < 6; r++) assert.equal(new Set(seen.slice(r * list.length, (r + 1) * list.length)).size, list.length);
+    seen.forEach((x, i) => assert.ok(i === 0 || x !== seen[i - 1]));
+  }
+  const db = fakeDb({ notification_runs: [{ run_key: "fortune:2570:old", detail: { no: 7 } }] }); // drew before the words changed
+  const got = [];
+  for (let i = 0; i < 14; i++) got.push((await drawFortune(db, "old", S)).slip);
+  assert.ok(got.every((g) => g.no === 7 && g.text !== FORTUNES[6].text));
+  assert.equal(new Set(got.map((g) => g.text)).size, 14);
+  assert.deepEqual(db.tables.notification_runs[0].detail, { no: 7, n: 14 });
+  assert.notDeepEqual(withWords(FORTUNES[6], "x", 3), withWords(FORTUNES[6], "y", 3)); // everyone has an order of their own
+  // The count cannot be saved: still an answer.
+  const from = db.from;
+  db.from = (t: string) => { const q = from(t); q.update = () => ({ eq: async () => ({ error: { message: "no" } }) }); return q; };
+  assert.equal((await drawFortune(db, "old", S)).slip.no, 7);
+});
+
+test("🥢 under the slip changes its words in place; 📺 keeps the 🥢; a message that cannot be edited gets a new one", async () => {
+  mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-29T15:00:00+07:00") });
+  const db = fakeDb(seed());
+  const real = globalThis.fetch;
+  let calls: Array<{ url: string; body: any }> = [], refuse = "";
+  globalThis.fetch = (async (url: any, init: any) => {
+    calls.push({ url: String(url).split("/").pop()!, body: JSON.parse(init.body) });
+    const bad = refuse && String(url).endsWith("/editMessageCaption");
+    return new Response(JSON.stringify(bad ? { ok: false, description: refuse } : { ok: true, result: { message_id: 7 } }), { status: bad ? 400 : 200 });
+  }) as any;
+  let n = 0;
+  const press = async (chat: number, data: string, reply_markup?: unknown) => {
+    calls = [];
+    await handleTelegramUpdate({ admin: db }, { update_id: ++n, callback_query: { id: "q", from: { id: chat }, data, message: { message_id: 7, chat: { id: chat, type: "private" }, reply_markup } } });
+    mock.timers.tick(1000);
+    return calls;
+  };
+  try {
+    const first = (await press(1, "ft|draw"))[1].body;
+    const again = await press(1, "ft|again", first.reply_markup);
+    assert.deepEqual(again.map((c) => c.url), ["answerCallbackQuery", "editMessageCaption"]);
+    assert.equal(again[1].body.message_id, 7);
+    assert.notEqual(again[1].body.caption, first.caption);
+    const kb = (c: { body: any }) => JSON.stringify(c.body.reply_markup);
+    assert.match(kb((await press(1, "ft|show", first.reply_markup))[1]), /ft\|again.*ft\|hide/);
+    assert.doesNotMatch(kb((await press(1, "ft|show", { inline_keyboard: [[{ callback_data: "ft|show" }]] }))[1]), /ft\|again/); // the farewell
+    assert.match(kb((await press(1, "ft|again", first.reply_markup))[1]), /ft\|hide/);
+    refuse = "message is not modified";
+    assert.equal((await press(1, "ft|again")).length, 2);
+    refuse = "there is no caption in the message to edit";
+    assert.deepEqual((await press(1, "ft|again")).map((c) => c.url), ["answerCallbackQuery", "editMessageCaption", "sendPhoto"]);
+  } finally {
+    globalThis.fetch = real;
+    mock.timers.reset();
+  }
 });
 
 test("the word by itself is the command; a sentence is not", () => {
@@ -46,7 +118,7 @@ test("one slip each, kept; no two alike while any are left; a double tap draws o
   const got = [];
   for (let i = 0; i < 24; i++) got.push((await drawFortune(db, `p${i}`, S)).slip.no);
   assert.equal(new Set(got).size, 24);
-  assert.deepEqual(await drawFortune(db, "p3", S), { slip: FORTUNES[got[3] - 1], again: true });
+  assert.deepEqual(await drawFortune(db, "p3", S), { slip: withWords(FORTUNES[got[3] - 1], "p3", 1), again: true });
   assert.equal((await drawFortune(db, "p99", S)).again, false); // more people than slips
   const two = fakeDb();
   const [x, y] = await Promise.all([drawFortune(two, "a", S), drawFortune(two, "a", S)]);
@@ -84,10 +156,10 @@ test("chat: word and button answer only the one who asked, also while a wish is 
     const a = await say("เซียมซี");
     assert.equal(a.length, 1);
     assert.equal(a[0].chat_id, 1);
-    assert.match(a[0].photo, /\/fortune\/\d+\.jpg$/);
+    assert.match(a[0].photo, /\/fortune-v2\/\d+\.jpg$/);
     assert.match(a[0].caption, /เซียมซีปีใหม่ 2570/);
     const b = await tap();
-    assert.match(b[1].caption, /ใบเดิมของคุณ/);
+    assert.match(b[1].caption, /ใบเดิม คำทำนายใหม่/);
     assert.equal(b[1].photo, a[0].photo);
     assert.match((await say("ขอให้ทุกคนมีความสุข"))[0].text ?? "", /รับคำอวยพรแล้ว/); // the wish was still awaited
     mock.timers.setTime(new Date("2027-01-09T10:00:00+07:00").getTime());
@@ -145,7 +217,7 @@ test("on the TV: only who pressed 📺, never a senior; 🙈 takes it down", asy
     assert.match(JSON.stringify((await press(1, "ft|draw"))[1].body), /ft\|hide/); // asked again: now offers to take it down
     await press(4, "ft|show"); // a senior
     assert.deepEqual(await onTv(), ["a"]);
-    assert.doesNotMatch(JSON.stringify((await press(4, "ft|draw"))[1].body), /ft\|/);
+    assert.doesNotMatch(JSON.stringify((await press(4, "ft|draw"))[1].body), /ft\|(show|hide)/);
     await press(1, "ft|hide");
     assert.deepEqual(await onTv(), []);
     assert.equal((await drawFortune(db, "a", S)).again, true); // the slip itself is kept
@@ -165,4 +237,6 @@ test("on the TV: hours, clear of the last day's countdown, pages by the clock", 
   assert.equal(fortuneAirs("2026-12-30", 16 * 60), false);
   assert.equal(fortuneAirs("2027-01-04", 6 * 60), false);
   assert.deepEqual([0, 15, 30].map((m) => fortunePageAt(m * 60_000, 2)), [0, 1, 0]);
+  // Two pages: 15 rounds of a page, 15 different predictions.
+  assert.equal(new Set(Array.from({ length: 15 }, (_, k) => fortuneTvText(3, k * 30 * 60_000, 2))).size, 15);
 });
