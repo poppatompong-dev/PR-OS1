@@ -7,7 +7,7 @@ import { mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { captureFetch, fakeDb } from "./helpers/fake-db";
 import { FORTUNE_TEXTS } from "@/lib/monitor/fortune-texts";
-import { FORTUNES, fortuneAirs, fortunePageAt, fortuneSeason, fortuneTicker, fortuneTvText } from "@/lib/monitor/fortune";
+import { FORTUNES, fortuneAirs, fortunePageAt, fortuneRound, fortuneRoundOpen, fortuneSeason, fortuneTicker, fortuneTvText } from "@/lib/monitor/fortune";
 import { runFestiveNotes } from "@/lib/notifications/festive";
 import { drawFortune, fortuneMessage, fortuneReminder, isFortuneCommand, loadShownSlips, nthOf, sendFortune, setFortuneShown, tipsFor, withWords } from "@/lib/telegram/fortune";
 import { TIP_TOPICS } from "@/lib/telegram/fortune-tips";
@@ -236,7 +236,11 @@ test("on the TV: hours, clear of the last day's countdown, pages by the clock", 
   assert.equal(fortuneAirs("2026-12-30", 16 * 60 - 1), true);
   assert.equal(fortuneAirs("2026-12-30", 16 * 60), false);
   assert.equal(fortuneAirs("2027-01-04", 6 * 60), false);
-  assert.deepEqual([0, 15, 30].map((m) => fortunePageAt(m * 60_000, 2)), [0, 1, 0]);
+  assert.deepEqual([0, 1, 2].map((r) => fortunePageAt(r, 2)), [0, 1, 0]);
+  const at = (t: string) => Date.parse(`2026-12-30T${t}:00+07:00`);
+  assert.equal(fortuneRound(at("09:05")), fortuneRound(at("09:04")) + 1);
+  assert.equal(fortuneRound(at("09:19")), fortuneRound(at("09:05")));
+  assert.deepEqual(["09:05", "09:14", "09:15", "09:19", "09:20"].map((t) => fortuneRoundOpen(at(t))), [true, true, false, false, true]);
   // Two pages: 15 rounds of a page, 15 different predictions.
-  assert.equal(new Set(Array.from({ length: 15 }, (_, k) => fortuneTvText(3, k * 30 * 60_000, 2))).size, 15);
+  assert.equal(new Set(Array.from({ length: 15 }, (_, k) => fortuneTvText(3, k * 2, 2))).size, 15);
 });

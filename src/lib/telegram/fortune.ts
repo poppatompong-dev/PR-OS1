@@ -146,7 +146,7 @@ export async function setFortuneShown(admin: SupabaseClient, personId: string, o
   if (WORK_ONLY_IDS.has(personId) || !(await drawn(admin, s)).has(personId)) return { toast: 'ยังไม่มีใบครับ พิมพ์ "เซียมซี" ก่อนนะครับ', button: null };
   if (on) {
     await claimRun(admin, `${tvPrefix(s)}${personId}`);
-    return { toast: "📺 ได้เลยครับ ใบของคุณจะขึ้นจอในรอบถัดไป", button: HIDE_BUTTON };
+    return { toast: "📺 ได้เลยครับ ในช่วงที่จอฉาย ใบจะขึ้นภายในราว 5 นาที แล้ววนมาทุก 15 นาที", button: HIDE_BUTTON };
   }
   const { error } = await admin.from("notification_runs").delete().eq("run_key", `${tvPrefix(s)}${personId}`);
   if (error) throw new Error(`fortune: ${error.message}`);

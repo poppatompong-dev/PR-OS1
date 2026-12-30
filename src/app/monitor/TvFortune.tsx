@@ -2,8 +2,9 @@
 
 // ใบเซียมซีบนจอทีวี (owner, 29 Dec 2026): the slips of the people who pressed 📺 in the bot, up to
 // three at a time. They come in face down and turn over one by one, each beside its owner's
-// cartoon, so the room can guess and tease. The title is theirs; the words under it change each round. 17 s every 15 minutes, the pages by the clock.
-// Gives way to everything else: waits a minute and a half after another show, never within 30 min
+// cartoon, so the room can guess and tease. The title is theirs; the words under it change each round. 17 s at :05 :20 :35 :50, the pages by the clock;
+// someone who just pressed 📺 comes up at once, without waiting for the round (owner, 30 Dec 2026).
+// Gives way to everything else: waits half a minute after another show, never within 30 min
 // of a job, and stops at 16:00 on the last working day (countdown at 16:29).
 // Only opacity and transform move, so it runs in โหมดเบา too.
 // /tv?fortune=demo previews it with made-up slips on any day.
@@ -11,7 +12,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { avatarUrl, hasAvatar } from "@/lib/avatars";
 import { CAST_IDS, castUrl } from "@/lib/monitor/cast";
-import { FORTUNES, FORTUNE_EVERY_MIN, FORTUNE_SECONDS, fortuneAirs, fortunePageAt, fortuneTvText, type ShownSlip } from "@/lib/monitor/fortune";
+import { FORTUNES, FORTUNE_SECONDS, fortuneAirs, fortunePageAt, fortuneRound, fortuneRoundOpen, fortuneTvText, type ShownSlip } from "@/lib/monitor/fortune";
 import { bangkokNow } from "@/lib/monitor/thai-time";
 import type { MonitorEvent } from "@/lib/monitor/types";
 import { wishPages } from "@/lib/monitor/wish-wall";
@@ -28,6 +29,8 @@ const LOOKS = [
 ];
 const FIRST_TURN = 1.6;
 const TURN_EVERY = 2.2;
+const PLAYED = "pr-os-tv-fortune"; // the last round played, so a reload of the page does not repeat it
+const played = (): string | null => { try { return localStorage.getItem(PLAYED); } catch { return null; } };
 const isDemo = () => new URLSearchParams(window.location.search).get("fortune") === "demo";
 const DEMO: ShownSlip[] = CAST_IDS.filter((id) => !WORK_ONLY_IDS.has(id)).map((personId, k) => ({ personId, name: `คนที่ ${k + 1}`, no: ((k * 7 + 1) % FORTUNES.length) + 1 }));
 
@@ -68,7 +71,7 @@ export function TvFortune({ slips, still, events, off }: { slips: ShownSlip[]; s
   const [page, setPage] = useState<Array<ShownSlip & { text: string }> | null>(null);
   const [on, setOn] = useState(false);
   const [turned, setTurned] = useState(0);
-  const ref = useRef({ slips, events, n: 0 });
+  const ref = useRef({ slips, events, n: 0, busyAt: 0, last: -1, seen: null as Set<string> | null });
   ref.current.slips = slips;
   ref.current.events = events;
   const any = slips.length > 0;
@@ -91,16 +94,26 @@ export function TvFortune({ slips, still, events, off }: { slips: ShownSlip[]; s
       const r = ref.current;
       if (!demo) {
         const now = bangkokNow();
-        if (document.hidden || !fortuneAirs(now.iso, now.minutes)) return next(300);
-        if (jobSoon(r.events, Date.now())) return next(120);
+        if (document.hidden || !fortuneAirs(now.iso, now.minutes) || jobSoon(r.events, Date.now())) return next(20);
       }
-      if (html.dataset.tvShow) return next(demo ? 5 : 90); // another show has the screen, and the board gets a moment after it
-      const pages = wishPages(demo ? DEMO : r.slips);
-      if (!pages.length) return next(60);
+      if (html.dataset.tvShow) { // another show has the screen, and the board gets a moment after it
+        r.busyAt = Date.now();
+        return next(demo ? 5 : 10);
+      }
+      const round = demo ? r.n++ : fortuneRound(Date.now()); // the demo turns page and words every time
+      r.seen ??= new Set(r.slips.map((x) => x.personId));
+      const fresh = demo ? [] : r.slips.filter((x) => !r.seen!.has(x.personId)).slice(0, 3);
+      if (!demo) {
+        const due = fortuneRoundOpen(Date.now()) && r.last !== round && played() !== String(round);
+        if ((!due && !fresh.length) || Date.now() - r.busyAt < 30_000) return next(10);
+      }
+      const pages = fresh.length ? [fresh] : wishPages(demo ? DEMO : r.slips);
+      if (!pages.length) return next(20);
+      r.last = round;
+      fresh.forEach((x) => r.seen!.add(x.personId));
+      try { if (!demo) localStorage.setItem(PLAYED, String(round)); } catch { /* storage blocked */ }
       html.dataset.tvShow = "fortune";
-      const n = demo ? r.n++ : 0; // the demo turns page and words every time
-      const p = pages[demo ? n % pages.length : fortunePageAt(Date.now(), pages.length)]
-        .map((x) => ({ ...x, text: fortuneTvText(x.no, demo ? n * FORTUNE_EVERY_MIN * 60_000 : Date.now(), pages.length) }));
+      const p = pages[fortunePageAt(round, pages.length)].map((x) => ({ ...x, text: fortuneTvText(x.no, round, pages.length) }));
       setTurned(0);
       setPage(p);
       later(80, () => setOn(true));
@@ -109,10 +122,10 @@ export function TvFortune({ slips, still, events, off }: { slips: ShownSlip[]; s
       later(FORTUNE_SECONDS * 1000, () => {
         release();
         setPage(null);
-        next(demo ? 3 : FORTUNE_EVERY_MIN * 60 - FORTUNE_SECONDS);
+        next(demo ? 3 : 10);
       });
     }
-    next(demo ? 2 : 200);
+    next(demo ? 2 : 30);
     return () => {
       timers.forEach(clearTimeout);
       release();

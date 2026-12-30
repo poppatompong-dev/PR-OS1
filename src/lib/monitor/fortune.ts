@@ -64,15 +64,19 @@ export function fortuneSeason(day: string): FortuneSeason | null {
 /** A slip on the TV: only of someone who pressed the button for it (owner, 29 Dec 2026). */
 export type ShownSlip = { personId: string; name: string; no: number };
 
-/** Slips on the TV: up to three at a time, by the clock like the wishes, but far less often. */
+/** Slips on the TV: up to three at a time, at :05 :20 :35 :50 (clear of the year recap's times), so
+ *  people can be told when to look. A round held up by another show may start up to 10 min late. */
 export const FORTUNE_EVERY_MIN = 15;
 export const FORTUNE_SECONDS = 17;
-export const fortunePageAt = (nowMs: number, pages: number): number => (pages > 0 ? Math.floor(nowMs / (FORTUNE_EVERY_MIN * 60_000)) % pages : 0);
+export const FORTUNE_LATE_MIN = 10;
+export const fortuneRound = (nowMs: number): number => Math.floor((nowMs - 5 * 60_000) / (FORTUNE_EVERY_MIN * 60_000));
+export const fortuneRoundOpen = (nowMs: number): boolean => (nowMs - 5 * 60_000) % (FORTUNE_EVERY_MIN * 60_000) < FORTUNE_LATE_MIN * 60_000;
+export const fortunePageAt = (round: number, pages: number): number => (pages > 0 ? round % pages : 0);
 
 /** The prediction a slip shows on the TV: another one each time its page comes round. */
-export const fortuneTvText = (no: number, nowMs: number, pages: number): string => {
+export const fortuneTvText = (no: number, round: number, pages: number): string => {
   const list = FORTUNE_TEXTS[no];
-  return list[(Math.floor(nowMs / (FORTUNE_EVERY_MIN * 60_000) / Math.max(1, pages)) + no) % list.length];
+  return list[(Math.floor(round / Math.max(1, pages)) + no) % list.length];
 };
 
 /** 07:00–19:00; on the last working day only until 16:00, so the way to the 16:30 countdown is clear. */

@@ -13,7 +13,7 @@ import { CAST_IDS, castUrl } from "@/lib/monitor/cast";
 import type { ShownSlip } from "@/lib/monitor/fortune";
 import { bangkokNow } from "@/lib/monitor/thai-time";
 import type { MonitorEvent } from "@/lib/monitor/types";
-import { WISH_EVERY_MIN, WISH_SECONDS, wallOpen, wishPageAt, wishPages, wishSeason, type Wish } from "@/lib/monitor/wish-wall";
+import { WISH_EVERY_MIN, WISH_SECONDS, wishPageAt, wishPages, wishSeason, type Wish } from "@/lib/monitor/wish-wall";
 import { ThaiText } from "./ThaiText";
 import { jobSoon } from "./TvJokeAd";
 import "./monitor-wish.css";
@@ -38,7 +38,6 @@ export function useWishes(today: string): { count: number; wishes: Wish[]; slips
   const [demo, setDemo] = useState(false);
   const season = today ? wishSeason(today) : null;
   const on = !!season;
-  const open = !!season && wallOpen(season, today);
   useEffect(() => {
     if (isDemo()) {
       setDemo(true);
@@ -52,9 +51,9 @@ export function useWishes(today: string): { count: number; wishes: Wish[]; slips
         .then((j: { count?: number; wishes?: Wish[]; slips?: ShownSlip[] } | null) => j && setData({ count: j.count ?? 0, wishes: Array.isArray(j.wishes) ? j.wishes : [], slips: Array.isArray(j.slips) ? j.slips : [] }))
         .catch(() => undefined);
     load();
-    const id = window.setInterval(load, (open ? 5 : 10) * 60_000);
+    const id = window.setInterval(load, 2 * 60_000); // someone who presses 📺 looks up at once (30 Dec 2026)
     return () => window.clearInterval(id);
-  }, [on, open]);
+  }, [on]);
   const be = season?.be ?? Number(today.slice(0, 4) || 0) + (demo ? 544 : 543);
   return { ...data, be };
 }
